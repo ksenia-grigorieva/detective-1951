@@ -1,0 +1,2876 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Нуарный детектив — Дело №1951</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 100%; height: 100%;
+    background: #000; overflow: hidden;
+    font-family: "Courier New", Courier, monospace;
+    user-select: none; -webkit-user-select: none;
+  }
+  .screen { position: absolute; inset: 0; opacity: 0; visibility: hidden;
+    transition: opacity 1.2s ease, visibility 1.2s ease; }
+  .screen.active { opacity: 1; visibility: visible; }
+
+  .bg { position: absolute; inset: 0;
+    background-size: cover; background-position: center; background-repeat: no-repeat;
+    transform-origin: center; }
+  #screen1 .bg { animation: zoomDoor 7s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+  @keyframes zoomDoor { from { transform: scale(1.0); } to { transform: scale(1.35); } }
+
+  /* ===== ОБЩАЯ СТАРАЯ РАМКА ПО КРАЯМ (на всех, кроме финала) ===== */
+  .frame-border {
+    position: fixed; inset: 0; pointer-events: none; z-index: 200;
+    background:
+      /* тонкая линия рамки */
+      linear-gradient(to right, rgba(210,190,150,0.22) 0 1px, transparent 1px) 12px 12px / calc(100% - 24px) calc(100% - 24px) no-repeat,
+      /* внутренняя тень для потёртости */
+      radial-gradient(ellipse at center, transparent 62%, rgba(0,0,0,0.28) 100%);
+    box-shadow:
+      inset 0 0 0 1px rgba(200,180,140,0.22),
+      inset 0 0 60px rgba(0,0,0,0.55);
+    mix-blend-mode: multiply;
+  }
+  .frame-border::before {
+    content: ""; position: absolute; inset: 0;
+    /* трещины: несколько тонких косых линий */
+    background:
+      linear-gradient(115deg, transparent 49.7%, rgba(220,200,160,0.18) 49.85%, transparent 50%) 6% 4% / 8% 22% no-repeat,
+      linear-gradient(65deg, transparent 49.7%, rgba(220,200,160,0.16) 49.85%, transparent 50%) 92% 12% / 6% 26% no-repeat,
+      linear-gradient(150deg, transparent 49.7%, rgba(220,200,160,0.14) 49.85%, transparent 50%) 4% 88% / 10% 20% no-repeat,
+      linear-gradient(30deg, transparent 49.7%, rgba(220,200,160,0.15) 49.85%, transparent 50%) 88% 84% / 8% 18% no-repeat,
+      linear-gradient(90deg, transparent 49.6%, rgba(220,200,160,0.12) 49.8%, transparent 50%) 50% 2% / 30% 4% no-repeat,
+      linear-gradient(0deg, transparent 49.6%, rgba(220,200,160,0.1) 49.8%, transparent 50%) 2% 50% / 4% 24% no-repeat;
+    opacity: 0.75;
+  }
+  .frame-border::after {
+    content: ""; position: absolute; inset: 0;
+    /* пыль и выцветание по краям */
+    background:
+      radial-gradient(circle at 12% 18%, rgba(200,180,140,0.15) 0 2px, transparent 3px),
+      radial-gradient(circle at 88% 22%, rgba(200,180,140,0.12) 0 2px, transparent 3px),
+      radial-gradient(circle at 6% 78%, rgba(200,180,140,0.14) 0 2px, transparent 3px),
+      radial-gradient(circle at 94% 68%, rgba(200,180,140,0.12) 0 2px, transparent 3px),
+      radial-gradient(circle at 24% 92%, rgba(200,180,140,0.1) 0 1.5px, transparent 3px),
+      radial-gradient(circle at 76% 6%, rgba(200,180,140,0.12) 0 1.5px, transparent 3px);
+    opacity: 0.8;
+  }
+  #screen8 .frame-border { display: none; }
+
+  .vignette { position: absolute; inset: 0; pointer-events: none; z-index: 90;
+    background: radial-gradient(ellipse at center,
+      rgba(0,0,0,0) 40%, rgba(0,0,0,0.35) 65%,
+      rgba(0,0,0,0.75) 85%, rgba(0,0,0,0.95) 100%); }
+  .grain { position: absolute; inset: -50%; pointer-events: none; z-index: 91;
+    opacity: 0.08;
+    background-image: url("data:image/svg+xml;utf8,\
+<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'>\
+<filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter>\
+<rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+    animation: grainShift 0.6s steps(4) infinite; }
+  @keyframes grainShift {
+    0% { transform: translate(0,0); } 25% { transform: translate(-3%, 2%); }
+    50% { transform: translate(2%, -2%); } 75% { transform: translate(-2%, -3%); }
+    100% { transform: translate(0,0); } }
+  .scratches { position: absolute; inset: 0; pointer-events: none; z-index: 92;
+    background:
+      linear-gradient(90deg, rgba(255,255,255,0.04) 0%, transparent 12%),
+      linear-gradient(270deg, rgba(255,255,255,0.04) 0%, transparent 12%),
+      linear-gradient(0deg, rgba(255,255,255,0.03) 0%, transparent 10%),
+      linear-gradient(180deg, rgba(255,255,255,0.03) 0%, transparent 10%);
+    mix-blend-mode: screen; }
+
+  .skip-btn {
+    position: absolute; right: 1.2vw; bottom: 1.2vw; z-index: 130;
+    font-family: "Courier New", monospace;
+    font-size: clamp(11px, 1vw, 14px);
+    letter-spacing: 0.22em; text-transform: uppercase;
+    padding: 0.6em 1.1em;
+    background: rgba(20,16,10,0.85); color: #f2e6c9;
+    border: 1px solid rgba(255,190,90,0.55);
+    border-radius: 3px; cursor: pointer; opacity: 0.9;
+    box-shadow: 0 0 14px rgba(255,190,90,0.25);
+    transition: opacity 0.3s ease, background 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+    pointer-events: auto; }
+  .skip-btn:hover { opacity: 1; color: #fff; background: rgba(60,45,25,0.95);
+    box-shadow: 0 0 22px rgba(255,190,90,0.55); }
+
+  /* ===== ЭКРАН 1 ===== */
+  .door-glow { position: absolute; z-index: 20; pointer-events: none; opacity: 0;
+    background: radial-gradient(ellipse at center,
+      rgba(255,215,140,0.62) 0%, rgba(245,195,115,0.40) 30%,
+      rgba(225,175,95,0.16) 55%, transparent 80%);
+    filter: blur(26px); transition: opacity 1.6s ease; }
+  .door-glow.on { opacity: 1; animation: doorPulse 2.6s ease-in-out infinite; }
+  @keyframes doorPulse {
+    0%,100% { transform: scale(1); opacity: 0.7; }
+    50% { transform: scale(1.12); opacity: 1; } }
+  .door-hit { position: absolute; z-index: 25; cursor: pointer;
+    opacity: 0; pointer-events: none; transition: opacity 0.8s ease; }
+  .door-hit.ready { opacity: 1; pointer-events: auto; }
+
+  .hint { position: absolute; left: 50%; bottom: 20%;
+    transform: translateX(-50%); z-index: 32;
+    color: #f2e6c9;
+    font-size: clamp(12px, 1.4vw, 18px);
+    letter-spacing: 0.35em; text-transform: uppercase;
+    text-shadow: 0 0 12px rgba(255,200,120,0.6), 0 0 4px rgba(0,0,0,0.95);
+    opacity: 0; transition: opacity 1.2s ease; white-space: nowrap; pointer-events: none; }
+  .hint.on { opacity: 1; }
+  .hint .dot { display: inline-block; width: 0.55em; height: 0.55em;
+    border-radius: 50%; background: #ffcf80; margin-left: 0.4em;
+    vertical-align: middle; box-shadow: 0 0 10px #ffcf80;
+    animation: blink 1.4s ease-in-out infinite; }
+  @keyframes blink {
+    0%,100% { opacity: 0.25; transform: scale(0.85); }
+    50% { opacity: 1; transform: scale(1.15); } }
+
+  /* ===== ТИТУЛ «ДЕЛО №1951» — размытая подложка ===== */
+  .title-credits { position: absolute; left: 50%; bottom: 8%;
+    transform: translateX(-50%);
+    z-index: 31; text-align: center; color: #f2e6c9;
+    pointer-events: none; opacity: 0; transition: opacity 2s ease;
+    padding: 1.2em 2.6em 1.4em;
+    /* мягкая размытая подложка: радиальный градиент + блюр */
+    background:
+      radial-gradient(ellipse at center,
+        rgba(0,0,0,0.55) 0%,
+        rgba(0,0,0,0.35) 40%,
+        rgba(0,0,0,0.12) 70%,
+        rgba(0,0,0,0) 100%);
+    -webkit-mask-image:
+      radial-gradient(ellipse at center,
+        #000 0%, #000 55%, rgba(0,0,0,0.5) 78%, transparent 100%);
+    mask-image:
+      radial-gradient(ellipse at center,
+        #000 0%, #000 55%, rgba(0,0,0,0.5) 78%, transparent 100%);
+    filter: blur(0.4px);
+  }
+  .title-credits::before {
+    content: ""; position: absolute; inset: -18% -12%;
+    background: radial-gradient(ellipse at center,
+      rgba(0,0,0,0.45) 0%, transparent 70%);
+    filter: blur(22px);
+    z-index: -1;
+    pointer-events: none;
+  }
+  .title-credits.on { opacity: 1; }
+  .title-credits .line1 { font-size: clamp(18px, 2.4vw, 32px);
+    letter-spacing: 0.5em; text-transform: uppercase;
+    text-shadow: 0 0 18px rgba(255,190,90,0.55), 0 0 4px rgba(0,0,0,0.9);
+    transform: translateY(18px); filter: blur(6px);
+    transition: transform 2.4s cubic-bezier(0.2,0.7,0.2,1),
+                filter 2.4s cubic-bezier(0.2,0.7,0.2,1),
+                letter-spacing 2.8s ease; }
+  .title-credits.on .line1 { transform: translateY(0); filter: blur(0); letter-spacing: 0.6em; }
+  .title-credits .line2 { margin-top: 10px;
+    font-size: clamp(9px, 1vw, 13px); letter-spacing: 0.4em;
+    text-transform: uppercase; color: rgba(242,230,201,0.85);
+    text-shadow: 0 0 8px rgba(0,0,0,0.9), 0 0 2px rgba(0,0,0,1);
+    opacity: 0; transition: opacity 1.6s ease 1.2s; }
+  .title-credits.on .line2 { opacity: 1; }
+
+  /* ===== ЭКРАН 2 И 4 ===== */
+  .lamp-glow { position: absolute; z-index: 15; pointer-events: none;
+    background: radial-gradient(ellipse at center,
+      rgba(255,200,90,0.55) 0%, rgba(255,170,50,0.25) 40%, transparent 70%);
+    filter: blur(18px); animation: lampPulse 3.4s ease-in-out infinite; }
+  @keyframes lampPulse {
+    0%,100% { opacity: 0.7; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.06); } }
+  .dust-layer { position: absolute; inset: 0; z-index: 16; pointer-events: none; overflow: hidden; }
+  .dust { position: absolute; width: 3px; height: 3px; border-radius: 50%;
+    background: rgba(255,225,160,0.8);
+    box-shadow: 0 0 6px rgba(255,210,140,0.8);
+    animation: dustFloat linear infinite; }
+  @keyframes dustFloat {
+    0% { transform: translateY(0) translateX(0); opacity: 0; }
+    10% { opacity: 0.9; } 90% { opacity: 0.6; }
+    100% { transform: translateY(-140px) translateX(18px); opacity: 0; } }
+  .sheet-hotspot { position: absolute; z-index: 22; cursor: pointer;
+    border-radius: 6px; animation: sheetPulse 2.4s ease-in-out infinite;
+    transition: box-shadow 0.3s ease; }
+  .sheet-hotspot:hover { box-shadow: 0 0 28px 6px rgba(255,210,80,0.55); }
+  @keyframes sheetPulse {
+    0%,100% { box-shadow: 0 0 10px 2px rgba(255,210,80,0.25); }
+    50% { box-shadow: 0 0 26px 8px rgba(255,210,80,0.55); } }
+
+  /* ===== СТИКЕРЫ УЛИК ===== */
+  .evidence { position: absolute; z-index: 21;
+    background-color: #c9a878;
+    background-size: cover; background-position: center;
+    border: 3px solid #dcbf8e;
+    box-shadow:
+      0 8px 18px rgba(0,0,0,0.75),
+      inset 0 0 40px rgba(90,50,15,0.7),
+      inset 0 0 10px rgba(40,20,0,0.8);
+    pointer-events: none;
+    filter: sepia(1) hue-rotate(-18deg) saturate(1.6) contrast(1.05) brightness(0.82);
+  }
+  .evidence::before { content: ""; position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse at center,
+        rgba(220,170,90,0.18) 0%, rgba(140,85,30,0.35) 65%, rgba(70,35,5,0.55) 100%),
+      linear-gradient(180deg, rgba(200,150,80,0.22), rgba(90,50,15,0.28));
+    mix-blend-mode: multiply; pointer-events: none; z-index: 1; }
+  .evidence::after { content: ""; position: absolute; top: -6px; left: 50%;
+    transform: translateX(-50%); width: 10px; height: 10px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #ff6b6b, #8b0000 70%);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.8); z-index: 2; }
+
+  .evidence .stamp-check {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%) rotate(-12deg) scale(0.85);
+    font-family: "Courier New", monospace;
+    font-weight: 700;
+    font-size: clamp(10px, 1.1vw, 14px);
+    letter-spacing: 0.16em;
+    color: #7a0f0a;
+    background: #f2e2b8;
+    border: 2.5px solid #9a1c14;
+    border-radius: 4px;
+    padding: 0.35em 0.6em;
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 8;
+    text-shadow: 0 1px 0 rgba(255,240,200,0.9);
+    box-shadow:
+      0 3px 10px rgba(0,0,0,0.6),
+      inset 0 0 4px rgba(150,30,20,0.35);
+    opacity: 0;
+    transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.3, 0.8, 0.2, 1.2);
+  }
+  .evidence .stamp-check.show {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(-12deg) scale(1);
+  }
+
+  #screen4 .evidence.clickable { pointer-events: auto; cursor: pointer; }
+  #screen4 .evidence.dim {
+    filter: sepia(1) hue-rotate(-18deg) saturate(1.4) brightness(0.62) contrast(0.92);
+    pointer-events: none; }
+  #screen4 .evidence.active-ev {
+    filter: sepia(1) hue-rotate(-18deg) saturate(1.7) contrast(1.12) brightness(0.95);
+    animation: evPulse 2.2s ease-in-out infinite;
+    pointer-events: auto; cursor: pointer; }
+  @keyframes evPulse {
+    0%,100% {
+      box-shadow:
+        0 8px 18px rgba(0,0,0,0.75),
+        0 0 0 0 rgba(255,210,80,0.0),
+        inset 0 0 40px rgba(90,50,15,0.55);
+      transform: rotate(-3deg) scale(1); }
+    50% {
+      box-shadow:
+        0 8px 22px rgba(0,0,0,0.85),
+        0 0 22px 4px rgba(255,210,80,0.55),
+        inset 0 0 40px rgba(90,50,15,0.55);
+      transform: rotate(-3deg) scale(1.04); } }
+
+  /* ===== ЭКРАН 3 ===== */
+  #screen3 .bg { filter: brightness(0.92) contrast(1.05); }
+  .sheet-content { position: absolute; z-index: 40;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center;
+    padding: 2vw 2.4vw 1.6vw;
+    color: #1d1a13;
+    font-family: "Courier New", Courier, monospace;
+    overflow: hidden; }
+  .sheet-content > * { flex-shrink: 0; max-width: 100%; }
+  .doc-title { font-size: clamp(18px, 2.4vw, 38px);
+    font-weight: bold; letter-spacing: 0.05em; line-height: 1.2;
+    color: #14100a; margin-bottom: 1.2vw;
+    white-space: nowrap; position: relative; }
+
+  .nine-wrap { position: relative; display: inline-block; padding: 0 0.12em; }
+  .nine-wrap .n9 { position: relative; z-index: 2; }
+  .nine-wrap .nine-svg {
+    position: absolute; left: 50%; top: 50%;
+    width: 190%; height: 230%;
+    transform: translate(-50%,-50%) rotate(-8deg);
+    pointer-events: none; overflow: visible; z-index: 1; }
+  .nine-wrap .nine-svg path {
+    fill: none; stroke: #14100a; stroke-width: 2.4;
+    stroke-linecap: round; stroke-linejoin: round;
+    stroke-dasharray: 400; stroke-dashoffset: 400;
+    transition: stroke-dashoffset 1.3s ease 0s; }
+  .nine-wrap.circled .nine-svg path { stroke-dashoffset: 0; }
+
+  .doc-body { flex: 0 1 auto;
+    font-size: clamp(11px, 1.15vw, 18px);
+    line-height: 1.6; color: #2a2318;
+    text-align: center; overflow: hidden; max-width: 95%; }
+  .doc-body p { margin-bottom: 0.85em; }
+  .doc-body .q { font-style: italic; font-weight: bold; }
+  .caret { display: inline-block; width: 0.55em; height: 1em;
+    vertical-align: -0.15em; background: #14100a; margin-left: 1px;
+    animation: caretBlink 0.75s steps(1) infinite; }
+  @keyframes caretBlink {
+    0%, 50% { opacity: 1; }
+    50.01%, 100% { opacity: 0; } }
+  .doc-actions { margin-top: 1.4vw; text-align: center;
+    opacity: 0; transition: opacity 0.9s ease; }
+  .doc-actions.show { opacity: 1; }
+  .btn-start { font-family: "Courier New", monospace;
+    font-size: clamp(11px, 1.1vw, 16px);
+    letter-spacing: 0.16em; text-transform: uppercase;
+    padding: 0.7em 1.2em; color: #f2e6c9;
+    background: #1a1612; border: 1px solid #6b5a3a;
+    border-radius: 3px; cursor: pointer;
+    box-shadow: 0 0 12px rgba(255,190,90,0.25);
+    transition: background 0.3s ease, box-shadow 0.3s ease, transform 0.2s ease; }
+  .btn-start:hover { background: #2a2118; box-shadow: 0 0 22px rgba(255,190,90,0.5);
+    transform: translateY(-1px); }
+
+  /* ============================================================
+     ЭКРАН 5 — ТЕТРАДЬ
+     ============================================================ */
+  #screen5 .bg { filter: brightness(0.95) contrast(1.05); }
+
+  /* overflow: visible — чтобы скрепка (::after) не обрезалась */
+  .pin-card { position: absolute; z-index: 30;
+    background: #d9c9a2 center/cover no-repeat;
+    border: 6px solid #d9c9a2;
+    box-shadow:
+      0 12px 24px rgba(0,0,0,0.7),
+      inset 0 0 40px rgba(90,55,20,0.6);
+    transform: rotate(-4deg);
+    filter: sepia(0.7) hue-rotate(-10deg) saturate(0.9) brightness(0.9);
+    overflow: visible;
+    transition: opacity 0.5s ease; }
+  .pin-card::before { content: ""; position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse at center,
+        rgba(220,180,110,0.14) 0%, rgba(150,100,45,0.32) 65%, rgba(80,45,15,0.55) 100%),
+      linear-gradient(180deg, rgba(210,170,100,0.22), rgba(90,55,20,0.28));
+    mix-blend-mode: multiply; pointer-events: none; z-index: 1;
+    border-radius: 2px; overflow: hidden; }
+  .pin-card::after { content: ""; position: absolute; top: -9px; left: 50%;
+    transform: translateX(-50%); width: 14px; height: 14px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #ff6b6b, #8b0000 70%);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.85); z-index: 2; }
+
+  .notebook-text { position: absolute; z-index: 25;
+    display: flex; flex-direction: row;
+    font-family: "Caveat", "Comic Sans MS", cursive;
+    color: #1e2a3a; --split: 50%;
+    overflow: visible; }
+  .nb-page { height: 100%;
+    display: flex; flex-direction: column;
+    padding: 2vw 2.2vw; overflow: visible; }
+  .nb-page-left { width: var(--split);
+    border-right: 1px dashed rgba(80,55,25,0.25);
+    position: relative; }
+  .nb-page-right { width: calc(100% - var(--split)); }
+
+  .nb-title {
+    font-size: clamp(19px, 2.1vw, 34px);
+    font-weight: 700;
+    line-height: 1.2;
+    margin-bottom: 0.5vw;
+    color: #1a2533;
+    letter-spacing: 0.01em;
+    transform: rotate(-0.4deg);
+  }
+  .nb-question {
+    font-size: clamp(15px, 1.7vw, 28px);
+    font-weight: 600;
+    line-height: 1.32;
+    margin-bottom: 0.8vw;
+    color: #1e2a3a;
+    text-align: left;
+  }
+  .nb-question b { font-weight: 700; }
+
+  .nb-choices { display: flex; flex-direction: column;
+    gap: 0.4vw; align-items: flex-start; margin-top: 0.4vw;
+    width: 100%; }
+  .nb-choice {
+    font-family: "Caveat", "Comic Sans MS", cursive;
+    font-size: clamp(15px, 1.65vw, 27px);   /* чуть крупнее */
+    font-weight: 600;                        /* жирнее */
+    background: transparent; color: #1e2a3a;
+    border: none;
+    border-bottom: 1.5px dashed rgba(30,42,58,0.45);
+    padding: 0.08em 0.6em 0.08em 0.2em;
+    cursor: pointer;
+    text-align: left;
+    line-height: 1.28;
+    transition: color 0.25s ease, border-color 0.25s ease, transform 0.2s ease;
+    transform: rotate(-0.4deg);
+    white-space: normal;
+    max-width: 100%;
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+  }
+  .nb-choice.shown { opacity: 1; clip-path: inset(0 0 0 0);
+    transition: clip-path 0.55s linear, opacity 0.5s ease; }
+  .nb-choice:hover { color: #6b3a15;
+    border-bottom-color: #6b3a15;
+    transform: rotate(-0.4deg) translateX(4px); }
+  .nb-choice.selected { color: #6b3a15;
+    border-bottom-color: #6b3a15; font-weight: 700; }
+
+  .solved-overlay {
+    position: absolute; inset: 0; z-index: 80;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(0,0,0,0.72);
+    opacity: 0; visibility: hidden;
+    transition: opacity 0.7s ease, visibility 0.7s ease;
+    pointer-events: none; }
+  .solved-overlay.show { opacity: 1; visibility: visible; pointer-events: auto; }
+  .solved-panel {
+    text-align: center; color: #f2e6c9;
+    background: rgba(20,16,10,0.94);
+    border: 1px solid #6b5a3a;
+    padding: 2em 2.4em; max-width: 80%;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.8), inset 0 0 30px rgba(255,190,90,0.08);
+    border-radius: 4px;
+    transform: translateY(10px);
+    transition: transform 0.7s ease; }
+  .solved-overlay.show .solved-panel { transform: translateY(0); }
+  .solved-eyebrow {
+    font-size: clamp(9px, 0.95vw, 13px);
+    letter-spacing: 0.42em; text-transform: uppercase;
+    color: rgba(242,230,201,0.6);
+    margin-bottom: 0.9em; }
+  .solved-title {
+    font-size: clamp(22px, 3vw, 44px);
+    letter-spacing: 0.2em; text-transform: uppercase;
+    color: #f2e6c9;
+    text-shadow: 0 0 18px rgba(255,190,90,0.55);
+    margin-bottom: 1em; }
+  .solved-body {
+    font-family: "Caveat", "Comic Sans MS", cursive;
+    font-size: clamp(15px, 1.65vw, 26px);
+    line-height: 1.35;
+    color: rgba(242,230,201,0.92);
+    margin: 0 0 1.4em;
+    text-align: left; }
+  .solved-body.correct { color: #f5e0a0; }
+  .solved-buttons { display: flex; gap: 1em; justify-content: center; flex-wrap: wrap; }
+  .solved-btn {
+    font-family: "Courier New", monospace;
+    font-size: clamp(11px, 1.05vw, 15px);
+    letter-spacing: 0.16em; text-transform: uppercase;
+    padding: 0.8em 1.4em; color: #f2e6c9;
+    background: #1a1612; border: 1px solid #6b5a3a;
+    border-radius: 3px; cursor: pointer;
+    box-shadow: 0 0 12px rgba(255,190,90,0.25);
+    transition: background 0.3s ease, box-shadow 0.3s ease, transform 0.2s ease; }
+  .solved-btn:hover { background: #2a2118;
+    box-shadow: 0 0 22px rgba(255,190,90,0.5);
+    transform: translateY(-1px); }
+
+  /* ============================================================
+     ЭКРАН 6 — КАБИНЕТ С ДОСКОЙ (предфинал)
+     ============================================================ */
+  /* естественный цвет, лёгкое затемнение — без «серой заливки» */
+  #screen6 .bg { filter: brightness(0.88) contrast(1.02) saturate(0.98); }
+  #screen6 .vignette { opacity: .7; }
+  #screen6 .grain { opacity: .25; }
+
+  .board-dim {
+    position: absolute; inset: 0; z-index: 12; pointer-events: none;
+    background:
+      radial-gradient(ellipse at 50% 45%,
+        rgba(0,0,0,0) 38%,
+        rgba(0,0,0,0.18) 62%,
+        rgba(0,0,0,0.38) 82%,
+        rgba(0,0,0,0.55) 100%);
+  }
+
+  .board-wrap { position: absolute; inset: 0; z-index: 20; }
+
+  .scene6 {
+    position: absolute; inset: 0;
+    transform-origin: 51.11% 33.08%;
+    transform: translate(0%, 0%) scale(1);
+    transition: transform 2.6s cubic-bezier(.33,.02,.28,1);
+  }
+  #screen6.zoom-in .scene6 {
+    transform: translate(var(--tx6, 0%), var(--ty6, 0%)) scale(var(--z6, 1.6));
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .scene6 { transition: none; }
+  }
+
+  .thread-web {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    z-index: 22; pointer-events: none; overflow: visible;
+  }
+  .thread-web path { fill: none; stroke-linecap: round; }
+
+  .thread-web .thread-glow {
+    stroke: rgba(190,26,32,0.55); stroke-width: 5;
+    filter: blur(4px); opacity: 0;
+  }
+  .thread-web .thread-core {
+    stroke: #c2232b; stroke-width: 1.7;
+    filter: drop-shadow(0 0 4px rgba(190,25,32,0.85));
+    opacity: 0;
+  }
+  .thread-web .thread-silver {
+    stroke: rgba(228,238,252,0.92); stroke-width: .85;
+    opacity: 0;
+  }
+
+  .thread-web.ready .thread-glow {
+    stroke-dasharray: var(--len); stroke-dashoffset: var(--len);
+    animation: threadDrawGlow 2.5s cubic-bezier(.42,.02,.3,1) forwards var(--delay);
+  }
+  .thread-web.ready .thread-core {
+    stroke-dasharray: var(--len); stroke-dashoffset: var(--len);
+    animation: threadDraw 2.2s cubic-bezier(.42,.02,.3,1) forwards var(--delay),
+               threadBreathe 4.6s ease-in-out infinite calc(var(--delay) + 2.2s);
+  }
+  .thread-web.ready .thread-silver {
+    stroke-dasharray: 14 150;
+    animation: threadSheen 3.6s linear infinite calc(var(--delay) + .8s);
+  }
+
+  @keyframes threadDraw { from { opacity: 0; } to { stroke-dashoffset: 0; opacity: .95; } }
+  @keyframes threadDrawGlow { from { opacity: 0; } to { stroke-dashoffset: 0; opacity: .75; } }
+  @keyframes threadBreathe { 0%,100% { opacity: .92; } 50% { opacity: .68; } }
+  @keyframes threadSheen {
+    0% { stroke-dashoffset: 164; opacity: 0; }
+    12% { opacity: .95; }
+    88% { opacity: .95; }
+    100% { stroke-dashoffset: -164; opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .thread-web.ready .thread-core,
+    .thread-web.ready .thread-glow,
+    .thread-web.ready .thread-silver {
+      animation: none; stroke-dashoffset: 0; opacity: .95;
+    }
+  }
+
+  .sheet-final {
+    position: absolute;
+    z-index: 24;
+    cursor: pointer;
+    border-radius: 4px;
+    background: rgba(255, 235, 200, 0.05);
+    box-shadow:
+      0 0 0 1px rgba(255, 220, 150, 0.55),
+      0 0 30px 10px rgba(255, 200, 110, 0.55);
+    animation: none;
+    transition: box-shadow 0.3s ease, transform 0.3s ease;
+    display: flex; align-items: center; justify-content: center;
+    color: #f2e6c9;
+    font-size: clamp(11px, 1vw, 14px);
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    text-shadow: 0 0 10px rgba(255, 210, 130, 0.7), 0 0 3px rgba(0,0,0,0.9);
+    text-align: center;
+    padding: 0.4em;
+  }
+  .sheet-final:hover {
+    box-shadow:
+      0 0 0 1px rgba(255, 225, 160, 0.8),
+      0 0 42px 16px rgba(255, 205, 120, 0.85);
+    transform: scale(1.02);
+  }
+  .sheet-final.pulse {
+    animation: sheetWarmPulse 2.6s ease-in-out infinite;
+  }
+  @keyframes sheetWarmPulse {
+    0%,100% {
+      box-shadow:
+        0 0 0 1px rgba(255, 220, 150, 0.35),
+        0 0 22px 6px rgba(255, 195, 100, 0.4);
+    }
+    50% {
+      box-shadow:
+        0 0 0 1px rgba(255, 225, 160, 0.8),
+        0 0 42px 14px rgba(255, 205, 120, 0.85);
+    }
+  }
+  .sheet-final .label {
+    display: block;
+    width: 100%;
+    text-align: center;
+    opacity: 0; transition: opacity 0.8s ease 1.2s;
+  }
+  .sheet-final.ready .label { opacity: 1; }
+
+  /* ============================================================
+     ЭКРАН 8 — ФИНАЛ НА ПЛЁНКЕ
+     ============================================================ */
+  #screen8 { background:#060505; }
+  #screen8 .bg { display:none; }
+
+  .film-stage {
+    position:absolute; inset:0; z-index:20; overflow:hidden;
+    background:radial-gradient(ellipse at 50% 45%,
+      #1a1410 0%, #0a0807 55%, #030303 100%);
+    transition:opacity .7s ease;
+  }
+  .film-stage.gone { opacity:0; }
+  .film-stage::after {
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background:rgba(255,240,210,.02);
+    animation:filmFlicker 3.6s steps(1) infinite;
+  }
+  @keyframes filmFlicker {
+    0%,100% { opacity:.12; } 12% { opacity:.24; } 13% { opacity:.08; }
+    47% { opacity:.20; } 48% { opacity:.10; } 71% { opacity:.26; } 72% { opacity:.12; }
+  }
+
+  .film-frame {
+    position:absolute; inset:0; z-index:24; pointer-events:none;
+  }
+  .ff-rail {
+    position:absolute; top:0; bottom:0; width:78px;
+    background:#100d0a;
+    box-shadow:inset 0 0 40px rgba(0,0,0,.9);
+  }
+  .ff-l { left:0; }
+  .ff-r { right:0; }
+  .ff-rail::before {
+    content:""; position:absolute; inset:0;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='72'><rect x='12' y='16' width='16' height='26' rx='5' fill='%23e8dcc0' opacity='.72'/><rect x='12' y='54' width='16' height='12' rx='4' fill='%23e8dcc0' opacity='.16'/></svg>");
+    background-repeat:repeat-y;
+    background-position:center top;
+  }
+  .ff-rail::after {
+    content:""; position:absolute; top:0; bottom:0; width:1px;
+    background:linear-gradient(180deg,transparent,rgba(255,225,170,.28),transparent);
+  }
+  .ff-l::after { right:0; }
+  .ff-r::after { left:0; }
+
+  .ff-mark {
+    position:absolute; bottom:16px;
+    font-family:"Courier New",monospace;
+    font-size:8px; letter-spacing:.34em;
+    color:rgba(226,208,170,.30);
+    writing-mode:vertical-rl;
+    text-transform:uppercase;
+  }
+  .ff-mark-l { left:26px; transform:rotate(180deg); }
+  .ff-mark-r { right:26px; }
+
+  @media (max-width:1100px) {
+    .ff-rail { width:56px; }
+    .ff-mark { font-size:7px; }
+  }
+  @media (max-width:760px) {
+    .ff-rail { width:34px; }
+    .ff-mark { display:none; }
+  }
+
+  .film-beam {
+    position:absolute; left:50%; top:-6%; width:74vw; height:112%;
+    transform:translateX(-50%); pointer-events:none;
+    background:linear-gradient(180deg,
+      rgba(255,236,200,.07), rgba(255,226,180,.025) 42%, transparent 76%);
+    filter:blur(30px);
+  }
+
+  .film-window {
+    position:absolute; left:50%; top:50%;
+    transform:translate(-50%,-50%);
+    width:min(620px,54vw); height:min(600px,76vh);
+    overflow:hidden;
+    -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 8%,#000 92%,transparent 100%);
+    mask-image:linear-gradient(180deg,transparent 0,#000 8%,#000 92%,transparent 100%);
+  }
+  .film-window.jolt { animation:filmJolt .42s steps(2) 1; }
+  @keyframes filmJolt {
+    0%   { transform:translate(-50%,-50%) translateY(0); }
+    25%  { transform:translate(-50%,-50%) translateY(-9px); }
+    50%  { transform:translate(-50%,-50%) translateY(7px); }
+    75%  { transform:translate(-50%,-50%) translateY(-4px); }
+    100% { transform:translate(-50%,-50%) translateY(0); }
+  }
+
+  .film-inner { position:absolute; left:0; top:0; width:100%; will-change:transform; }
+
+  .rail {
+    position:absolute; top:-20px; bottom:-20px; width:8.5%; z-index:2;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='26' height='100'><rect x='5' y='14' width='16' height='22' rx='5' fill='%23000'/><rect x='5' y='64' width='16' height='22' rx='5' fill='%23000'/></svg>");
+    background-repeat:repeat-y;
+    background-size:100% var(--pitch,52px);
+    opacity:.95;
+  }
+  .rail.l { left:0; }
+  .rail.r { right:0; }
+
+  .frame {
+    position:relative; width:100%; height:var(--fh,420px);
+    display:flex; align-items:center; justify-content:center;
+    background:#0c0a08;
+    box-shadow:inset 0 0 0 1px rgba(255,225,170,.07),
+               inset 0 0 70px rgba(0,0,0,.9);
+  }
+  .frame .num {
+    font-family:"Courier New",monospace;
+    font-size:calc(var(--fh,420px)*.44);
+    font-weight:700; letter-spacing:.03em;
+    color:#efe2c2;
+    text-shadow:0 0 26px rgba(255,220,150,.32),
+                0 0 2px rgba(0,0,0,.9),
+                1px 0 0 rgba(255,255,255,.06);
+    opacity:.95;
+  }
+  .frame::after {
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background:
+      repeating-linear-gradient(180deg,
+        rgba(0,0,0,.16) 0 1px, transparent 1px 3px),
+      radial-gradient(ellipse at 50% 50%, transparent 52%, rgba(0,0,0,.55) 100%);
+    opacity:.55;
+  }
+
+  .circle9 {
+    position:absolute; left:50%; top:50%;
+    width:76%; height:80%;
+    transform:translate(-50%,-50%) rotate(-4deg);
+    overflow:visible; z-index:3;
+  }
+  .circle9 ellipse {
+    fill:none; stroke:#d8342c; stroke-width:4.5; stroke-linecap:round;
+    stroke-dasharray:1300; stroke-dashoffset:1300;
+    filter:drop-shadow(0 0 8px rgba(216,52,44,.65));
+  }
+  .frame.circled .circle9 ellipse {
+    animation:drawCircle .8s cubic-bezier(.3,.8,.2,1) forwards;
+  }
+  @keyframes drawCircle { to { stroke-dashoffset:0; } }
+
+  /* ---- текст поверх плёнки: крупнее, спокойнее ---- */
+  .film-caption {
+    position:absolute; left:50%; top:50%;
+    transform:translate(-50%,-50%);
+    width:min(860px,80vw); z-index:26;
+    opacity:0; pointer-events:none;
+    transition:opacity 1s ease;
+  }
+  .film-caption.on { opacity:1; pointer-events:auto; }
+
+  .fc-text {
+    color:#ddd0b4;
+    font-size:clamp(15px, 1.35vw, 22px);
+    line-height:1.78; letter-spacing:.01em;
+  }
+  .fc-text p { margin-bottom:.85em; }
+  .fc-text p.lead { color:#cabd9f; }
+  .fc-text p.quote {
+    color:#f0e3c4;
+    padding-left:1.1em;
+    border-left:2px solid rgba(216,52,44,.5);
+    font-style:italic;
+  }
+  .fc-text p.final {
+    color:#f7ebd1; font-weight:700;
+    margin-top:1.15em; margin-bottom:0;
+  }
+  .caret2 {
+    display:inline-block; width:.5em; height:1em;
+    background:#ddd0b4; vertical-align:-.12em;
+    margin-left:.06em;
+    animation:caretBlink2 1s steps(1) infinite;
+  }
+  @keyframes caretBlink2 { 0%,49% { opacity:1; } 50%,100% { opacity:0; } }
+
+  .film-end {
+    margin:1.3em 0 0 auto; width:max-content;
+    opacity:0; transform:scale(1.5) rotate(-14deg);
+    transform-origin:right center;
+    transition:opacity .5s ease, transform .55s cubic-bezier(.3,.8,.2,1.2);
+    pointer-events:none;
+  }
+  .film-end.show { opacity:1; transform:scale(1) rotate(-9deg); }
+  .fe-stamp {
+    border:4px double rgba(198,62,46,.92); border-radius:3px;
+    padding:14px 30px 11px; text-align:center;
+    color:rgba(210,76,58,.97);
+    font-family:"Courier New",monospace;
+    font-size:clamp(34px,3.6vw,54px); font-weight:700; letter-spacing:.1em;
+    line-height:1.05;
+    text-shadow:0 0 22px rgba(200,60,45,.42);
+    filter:url(#rough);
+  }
+  .fe-stamp small {
+    display:block; font-size:clamp(9px,.86vw,13px); letter-spacing:.32em;
+    margin-top:6px; opacity:.88; text-transform:uppercase;
+  }
+
+  /* ---- помехи старой плёнки: мягче ---- */
+  .film-noise {
+    position:absolute; inset:-4%; z-index:23; pointer-events:none;
+    opacity:.26; mix-blend-mode:screen;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='320' height='320'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='320' height='320' filter='url(%23n)'/></svg>");
+    background-size:320px 320px;
+    animation:noiseJitter .24s steps(1) infinite;
+  }
+  @keyframes noiseJitter {
+    0%   { background-position:0 0; opacity:.24; }
+    20%  { background-position:-37px 19px; opacity:.32; }
+    40%  { background-position:23px -41px; opacity:.20; }
+    60%  { background-position:-52px -12px; opacity:.30; }
+    80%  { background-position:31px 44px; opacity:.22; }
+    100% { background-position:-14px 8px; opacity:.28; }
+  }
+
+  .film-scratches {
+    position:absolute; inset:0; z-index:23; pointer-events:none;
+    opacity:.28; mix-blend-mode:screen;
+  }
+  .film-scratches i {
+    position:absolute; top:-10%; height:120%; width:1px;
+    background:linear-gradient(180deg,
+      transparent 0%, rgba(255,255,255,.85) 22%,
+      rgba(255,255,255,.35) 58%, transparent 100%);
+    animation:scratchBlink 3.4s steps(1) infinite;
+  }
+  @keyframes scratchBlink {
+    0%, 62% { opacity:0; }
+    63%     { opacity:.55; }
+    66%     { opacity:.1; }
+    69%     { opacity:.45; }
+    72%     { opacity:0; }
+  }
+
+  .film-flash {
+    position:absolute; inset:0; z-index:23; pointer-events:none;
+    mix-blend-mode:screen; opacity:0;
+    background:linear-gradient(180deg,
+      transparent 0%, rgba(255,255,255,.55) 45%,
+      rgba(255,255,255,.7) 52%, transparent 100%);
+    animation:filmFlash 9.5s steps(1) infinite;
+  }
+  @keyframes filmFlash {
+    0%, 100% { opacity:0; }
+    46%      { opacity:0; }
+    47%      { opacity:.22; }
+    48.5%    { opacity:0; }
+    71%      { opacity:0; }
+    71.8%    { opacity:.12; }
+    72.4%    { opacity:0; }
+  }
+
+  .film-streak {
+    position:absolute; left:0; right:0; height:3px; z-index:23;
+    pointer-events:none; mix-blend-mode:screen;
+    background:rgba(255,255,255,.35); filter:blur(1px);
+    animation:streakRun 11s linear infinite;
+  }
+  @keyframes streakRun {
+    0%   { top:-2%; opacity:0; }
+    8%   { opacity:.22; }
+    40%  { top:102%; opacity:0; }
+    100% { top:102%; opacity:0; }
+  }
+
+  .flare {
+    position:absolute; left:50%; top:50%;
+    width:10px; height:10px; margin:-5px 0 0 -5px;
+    border-radius:50%; z-index:40; pointer-events:none; opacity:0;
+    background:radial-gradient(circle,#fff 0%,#ffe9c0 28%,rgba(255,220,160,0) 70%);
+    box-shadow:0 0 120px 60px rgba(255,235,200,.5);
+  }
+  .flare.go { animation:flareUp 1.2s cubic-bezier(.2,.7,.2,1) forwards; }
+  @keyframes flareUp {
+    0%   { opacity:0; transform:scale(.4); }
+    16%  { opacity:1; transform:scale(9); }
+    36%  { opacity:1; transform:scale(15); }
+    100% { opacity:0; transform:scale(28); }
+  }
+
+  #screen6.dissolving .scene6 {
+    filter:blur(7px) brightness(1.3);
+    opacity:.12;
+    transition:filter 1s ease, opacity 1s ease;
+  }
+  #screen6.dissolving .vignette,
+  #screen6.dissolving .grain,
+  #screen6.dissolving .scratches { opacity:0; transition:opacity .8s ease; }
+
+  /* ============================================================
+     ЭКРАН 7 — ВЕРДИКТ
+     ============================================================ */
+  #screen7 .bg { filter: brightness(0.92) contrast(1.05); }
+
+  #screen7 .sheet-content {
+    left: 28.4%; top: 2.03%;
+    width: 43.19%; height: 91.37%;
+    padding: 2vw 2.4vw 1.6vw;
+    align-items: flex-start;
+    text-align: left;
+    justify-content: flex-start;
+    overflow-y: auto;
+  }
+  #screen7 .doc-body {
+    font-size: clamp(11px, 1.15vw, 18px);
+    line-height: 1.65;
+    text-align: left;
+    max-width: 100%;
+  }
+  #screen7 .doc-body p { margin-bottom: 1.1em; }
+  #screen7 .doc-body .accent { font-weight: bold; color: #14100a; }
+
+  .signature-block {
+    width: 100%;
+    margin-top: 1.6vw;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.6vw;
+    flex-wrap: wrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.9s ease;
+  }
+  .signature-block.show {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .signature-line {
+    flex: 1 1 auto;
+    min-width: 40%;
+    font-size: clamp(11px, 1.15vw, 18px);
+    color: #2a2318;
+    display: flex;
+    align-items: baseline;
+    gap: 0.5em;
+  }
+  .signature-line .label-text { white-space: nowrap; }
+  .signature-line input {
+    flex: 1 1 auto;
+    background: transparent;
+    border: none;
+    border-bottom: 1.5px solid #2a2318;
+    color: #14100a;
+    font-family: "Caveat", "Comic Sans MS", cursive;
+    font-size: clamp(15px, 1.6vw, 24px);
+    padding: 0 0.3em;
+    outline: none;
+    min-width: 6em;
+  }
+  .signature-line input::placeholder {
+    color: rgba(42,35,24,0.35);
+    font-style: italic;
+  }
+
+  .stamp-wrap {
+    flex: 0 0 auto;
+    position: relative;
+    min-width: 9em;
+    min-height: 5em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .stamp {
+    display: inline-block;
+    padding: 0.5em 0.9em;
+    border: 3px solid rgba(170, 40, 30, 0.85);
+    border-radius: 4px;
+    color: rgba(170, 40, 30, 0.92);
+    font-family: "Courier New", monospace;
+    font-size: clamp(11px, 1.1vw, 16px);
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    text-align: center;
+    line-height: 1.35;
+    transform: rotate(-8deg) scale(0.6);
+    opacity: 0;
+    background: rgba(255, 240, 210, 0.04);
+    transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.3, 0.8, 0.2, 1.2);
+    box-shadow:
+      inset 0 0 6px rgba(170, 40, 30, 0.25),
+      0 0 8px rgba(170, 40, 30, 0.25);
+    position: relative;
+  }
+  .stamp::before {
+    content: "";
+    position: absolute; inset: 4px;
+    border: 1px solid rgba(170, 40, 30, 0.55);
+    border-radius: 2px;
+    pointer-events: none;
+  }
+  .stamp .stamp-date {
+    display: block;
+    font-size: 0.8em;
+    letter-spacing: 0.12em;
+    margin-top: 0.25em;
+    font-weight: 400;
+  }
+  .stamp.show {
+    opacity: 1;
+    transform: rotate(-8deg) scale(1);
+  }
+
+  .btn-start:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+    box-shadow: none;
+    transform: none;
+    filter: grayscale(0.6);
+  }
+  .btn-start:disabled:hover {
+    background: #1a1612;
+    box-shadow: none;
+    transform: none;
+  }
+
+  .back-to-board {
+    position: absolute; left: 1.4vw; bottom: 1.4vw; z-index: 130;
+    font-family: "Courier New", monospace;
+    font-size: clamp(11px, 1vw, 14px);
+    letter-spacing: 0.2em; text-transform: uppercase;
+    padding: 0.6em 1.1em;
+    background: rgba(20,16,10,0.85); color: #f2e6c9;
+    border: 1px solid rgba(255,190,90,0.5);
+    border-radius: 3px; cursor: pointer; opacity: 0.9;
+    box-shadow: 0 0 14px rgba(255,190,90,0.25);
+    transition: opacity 0.3s ease, background 0.3s ease, box-shadow 0.3s ease;
+  }
+  .back-to-board:hover { opacity: 1; background: rgba(60,45,25,0.95);
+    box-shadow: 0 0 22px rgba(255,190,90,0.55); }
+
+  /* ============================================================
+     КНОПКА «ИСТОЧНИКИ» + МОДАЛЬНОЕ ОКНО
+     ============================================================ */
+  #sourcesBtn {
+    position: absolute; left: 50%; bottom: 4vh; transform: translateX(-50%);
+    z-index: 135;
+    font-family: "Courier New", monospace;
+    font-size: clamp(11px, 1vw, 14px);
+    letter-spacing: 0.2em; text-transform: uppercase;
+    padding: 0.7em 1.4em;
+    color: #f2e6c9;
+    background: rgba(20,16,10,0.85);
+    border: 1px solid rgba(255,190,90,0.55);
+    border-radius: 3px;
+    cursor: pointer; opacity: 0.9;
+    box-shadow: 0 0 14px rgba(255,190,90,0.3);
+    transition: opacity 0.3s ease, background 0.3s ease, box-shadow 0.3s ease;
+  }
+  #sourcesBtn:hover { opacity: 1; background: rgba(60,45,25,0.95);
+    box-shadow: 0 0 22px rgba(255,190,90,0.6); }
+
+  #sourcesModal {
+    position: fixed; inset: 0; z-index: 2000;
+    display: none; align-items: center; justify-content: center;
+    background: rgba(0,0,0,0.78);
+    backdrop-filter: blur(4px);
+    padding: 4vh 3vw;
+  }
+  #sourcesModal.show { display: flex; }
+  .sources-panel {
+    width: min(900px, 92vw); max-height: 86vh;
+    overflow-y: auto;
+    background: rgba(15,12,8,0.97);
+    border: 1px solid #6b5a3a;
+    border-radius: 4px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.9), inset 0 0 40px rgba(255,190,90,0.04);
+    padding: 2.4em 2.6em 2em;
+    color: #e8d9b8;
+    font-family: "Courier New", monospace;
+    font-size: clamp(12px, 1.05vw, 15px);
+    line-height: 1.6;
+  }
+  .sources-panel h3 {
+    font-size: clamp(16px, 1.6vw, 22px);
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: #f2e6c9;
+    text-shadow: 0 0 12px rgba(255,190,90,0.4);
+    margin-bottom: 1.4em;
+    text-align: center;
+  }
+  .sources-panel .src-block { margin-bottom: 1.4em; }
+  .sources-panel .src-block h4 {
+    font-size: 0.92em;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #ffcf80;
+    margin-bottom: 0.4em;
+  }
+  .sources-panel p { margin-bottom: 0.5em; }
+  .sources-panel a {
+    color: #cfe3ff;
+    word-break: break-all;
+    text-decoration: underline;
+    text-decoration-color: rgba(207,227,255,0.35);
+    text-underline-offset: 3px;
+  }
+  .sources-panel a:hover { color: #fff;
+    text-decoration-color: rgba(255,255,255,0.85); }
+  .sources-close {
+    display: block;
+    margin: 1.6em auto 0;
+    padding: 0.7em 1.4em;
+    font-family: "Courier New", monospace;
+    font-size: clamp(11px, 1vw, 14px);
+    letter-spacing: 0.18em; text-transform: uppercase;
+    background: #1a1612; color: #f2e6c9;
+    border: 1px solid #6b5a3a; border-radius: 3px;
+    cursor: pointer;
+    box-shadow: 0 0 12px rgba(255,190,90,0.25);
+    transition: background 0.3s ease, box-shadow 0.3s ease;
+  }
+  .sources-close:hover { background: #2a2118;
+    box-shadow: 0 0 22px rgba(255,190,90,0.5); }
+
+  #fade { position: fixed; inset: 0; background: #000; z-index: 999;
+    opacity: 0; pointer-events: none; transition: opacity 1s ease; }
+  #fade.active { opacity: 1; pointer-events: auto; }
+  .locked .door-hit, .locked .sheet-hotspot,
+  .locked #screen4 .evidence, .locked .nb-choice,
+  .locked .solved-btn, .locked .skip-btn,
+  .locked .sheet-final, .locked .back-to-board,
+  .locked .signature-line input {
+    pointer-events: none !important; cursor: default !important; }
+
+  /* ============================================================
+     РЕДАКТОР НИТЕЙ (только для экрана 6)
+     ============================================================ */
+  #threadEditorBtn {
+    position: fixed; left: 14px; top: 14px; z-index: 1100;
+    padding: 6px 12px;
+    background: rgba(20,16,10,0.85); color: #f2e6c9;
+    border: 1px solid #6b5a3a; border-radius: 4px;
+    font-family: "Courier New", monospace; font-size: 12px;
+    letter-spacing: 0.1em; cursor: pointer;
+    transition: background 0.2s ease;
+  }
+  #threadEditorBtn:hover { background: rgba(60,45,25,0.95); }
+
+  #threadEditorBar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 1100;
+    display: none; flex-wrap: wrap; gap: 10px; align-items: center;
+    padding: 10px 14px;
+    background: rgba(15,12,8,0.96);
+    border-top: 1px solid #6b5a3a;
+    color: #e8d9b8; font-family: "Courier New", monospace; font-size: 12px;
+  }
+  #threadEditorBar.show { display: flex; }
+  #threadEditorBar button {
+    padding: 6px 10px; background: #222; color: #e8d9b8;
+    border: 1px solid #6b5a3a; border-radius: 3px;
+    cursor: pointer; font-family: inherit; font-size: 12px;
+  }
+  #threadEditorBar button:hover { background: #333; }
+  #threadEditorBar .hint { color: #ffcf80; }
+  #threadEditorBar .cfg { color: #ffcf80; max-width: 48vw; overflow: hidden;
+    text-overflow: ellipsis; white-space: nowrap; }
+
+  #threadEditorOverlay {
+    display: none; position: fixed; inset: 0; z-index: 1099;
+    cursor: crosshair;
+  }
+  #threadEditorOverlay.show { display: block; }
+  #threadEditorSvg {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    overflow: visible;
+    transform-origin: 51.11% 33.08%;
+  }
+  #threadEditorSvg line {
+    stroke: #ff4d4d;
+    stroke-width: 2;
+    stroke-dasharray: 6 4;
+    filter: drop-shadow(0 0 4px rgba(255,80,80,0.8));
+  }
+  #threadEditorSvg circle.start {
+    fill: #ff8080; stroke: #fff; stroke-width: 1.5;
+  }
+  #threadEditorSvg circle.end {
+    fill: #ff4040; stroke: #fff; stroke-width: 1.5;
+  }
+
+  #navToggle {
+    position: fixed; right: 14px; bottom: 14px; z-index: 1001;
+    width: 38px; height: 38px;
+    background: rgba(20,16,10,0.75);
+    border: 1px solid rgba(255,190,90,0.35);
+    border-radius: 50%;
+    color: #f2e6c9; font-family: inherit; font-size: 14px;
+    cursor: pointer; opacity: 0.55;
+    display: flex; align-items: center; justify-content: center;
+    transition: opacity 0.3s ease, background 0.3s ease;
+  }
+  #navToggle:hover { opacity: 1; background: rgba(60,45,25,0.9); }
+  #navPanel {
+    position: fixed; left: 50%; bottom: 18px;
+    transform: translateX(-50%) translateY(8px);
+    z-index: 1000;
+    display: flex; align-items: center; gap: 6px;
+    padding: 8px 12px;
+    background: rgba(15,12,8,0.92);
+    border: 1px solid #6b5a3a;
+    border-radius: 6px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.75);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    font-family: "Courier New", monospace;
+  }
+  #navPanel.show {
+    opacity: 1; pointer-events: auto;
+    transform: translateX(-50%) translateY(0);
+  }
+  #navPanel .nav-arrow {
+    width: 28px; height: 28px;
+    background: #1a1612; color: #f2e6c9;
+    border: 1px solid #6b5a3a; border-radius: 3px;
+    cursor: pointer; font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.2s ease;
+  }
+  #navPanel .nav-arrow:hover { background: #2a2118; }
+  #navPanel .nav-num {
+    width: 26px; height: 26px;
+    background: transparent; color: rgba(242,230,201,0.65);
+    border: 1px solid rgba(107,90,58,0.5); border-radius: 3px;
+    cursor: pointer; font-size: 12px;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  }
+  #navPanel .nav-num:hover { color: #fff; border-color: #ffcf80; }
+  #navPanel .nav-num.active {
+    background: #6b5a3a; color: #fff; border-color: #ffcf80;
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== ОБЩАЯ СТАРАЯ РАМКА (кроме финала) ===== -->
+<div class="frame-border"></div>
+
+<!-- ===== ЭКРАН 1 ===== -->
+<section id="screen1" class="screen active">
+  <div class="bg" style="background-image:url('scene-00.png');"></div>
+  <div id="doorShade" style="position:absolute;inset:0;z-index:12;pointer-events:none;background:radial-gradient(ellipse at 50% 55%, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.2) 45%, transparent 70%);transition:opacity 2s ease;"></div>
+  <div id="doorGlow" class="door-glow"></div>
+  <div id="doorHit" class="door-hit"></div>
+  <div id="doorHint" class="hint">войти в кабинет <span class="dot"></span></div>
+  <div id="titleCredits" class="title-credits">
+    <div class="line1">Дело №1951</div>
+    <div class="line2">открыто · подозреваемых четверо</div>
+  </div>
+  <button class="skip-btn" data-skip="screen1">пропустить</button>
+  <div class="vignette"></div><div class="grain"></div><div class="scratches"></div>
+</section>
+
+<!-- ===== ЭКРАН 2 ===== -->
+<section id="screen2" class="screen">
+  <div class="bg" style="background-image:url('scene-01-room.png');"></div>
+  <div id="lampGlow" class="lamp-glow"></div>
+  <div id="dustLayer" class="dust-layer"></div>
+  <div class="evidence" id="ev1" style="transform:rotate(-3deg);"></div>
+  <div class="evidence" id="ev2" style="transform:rotate(2.5deg);"></div>
+  <div class="evidence" id="ev3" style="transform:rotate(-2deg);"></div>
+  <div class="evidence" id="ev4" style="transform:rotate(3deg);"></div>
+  <div id="sheetHotspot" class="sheet-hotspot"></div>
+  <div class="vignette"></div><div class="grain"></div><div class="scratches"></div>
+</section>
+
+<!-- ===== ЭКРАН 3 ===== -->
+<section id="screen3" class="screen">
+  <div class="bg" style="background-image:url('scene-02-sheet.png');"></div>
+  <div class="sheet-content" id="sheetContent">
+    <div class="doc-title" id="typeTitle"></div>
+    <div class="doc-body" id="typeBody"></div>
+    <div class="doc-actions" id="docActions">
+      <button class="btn-start" id="startInvestigation">[ Начать расследование ]</button>
+    </div>
+  </div>
+  <button class="skip-btn" data-skip="screen3">пропустить</button>
+  <div class="vignette"></div><div class="grain"></div><div class="scratches"></div>
+</section>
+
+<!-- ===== ЭКРАН 4 ===== -->
+<section id="screen4" class="screen">
+  <div class="bg" style="background-image:url('scene-01-room.png');"></div>
+  <div id="lampGlow4" class="lamp-glow"></div>
+  <div id="dustLayer4" class="dust-layer"></div>
+  <div class="evidence dim" id="ev41" style="transform:rotate(-3deg);"></div>
+  <div class="evidence dim" id="ev42" style="transform:rotate(2.5deg);"></div>
+  <div class="evidence dim" id="ev43" style="transform:rotate(-2deg);"></div>
+  <div class="evidence dim" id="ev44" style="transform:rotate(3deg);"></div>
+  <div class="vignette"></div><div class="grain"></div><div class="scratches"></div>
+</section>
+
+<!-- ===== ЭКРАН 5 — ТЕТРАДЬ ===== -->
+<section id="screen5" class="screen">
+  <div class="bg" style="background-image:url('scene-03-notebook.png');"></div>
+
+  <div class="pin-card" id="pinCard"></div>
+
+  <div class="notebook-text" id="notebookText">
+    <div class="nb-page nb-page-left">
+      <div class="nb-title" id="nbTitle"></div>
+      <div class="nb-question" id="nbQuestion"></div>
+      <div class="nb-choices" id="nbChoices"></div>
+    </div>
+    <div class="nb-page nb-page-right"></div>
+  </div>
+
+  <button class="skip-btn" data-skip="screen5">пропустить</button>
+
+  <div class="solved-overlay" id="solvedOverlay">
+    <div class="solved-panel">
+      <div class="solved-eyebrow" id="solvedEyebrow">ОС · осмотр завершён</div>
+      <div class="solved-title" id="solvedTitle">Улика проверена</div>
+      <div class="solved-body" id="solvedBody"></div>
+      <div class="solved-buttons">
+        <button class="solved-btn" id="solvedBack">[ Вернуться в кабинет ]</button>
+        <button class="solved-btn" id="solvedRetry">[ Вернуться к тексту ]</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="vignette"></div><div class="grain"></div><div class="scratches"></div>
+</section>
+
+<!-- ===== ЭКРАН 6 — КАБИНЕТ С ДОСКОЙ (предфинал) ===== -->
+<section id="screen6" class="screen">
+ <div class="scene6" id="scene6">
+  <div class="bg" style="background-image:url('scene-01-room.png');"></div>
+
+  <div class="board-dim"></div>
+
+  <div class="board-wrap" id="boardWrap">
+    <svg id="threadWeb6" class="thread-web" preserveAspectRatio="none" aria-hidden="true">
+      <g id="threadGroup6"></g>
+    </svg>
+
+    <div class="evidence" id="ev61" style="transform:rotate(-3deg);"></div>
+    <div class="evidence" id="ev62" style="transform:rotate(2.5deg);"></div>
+    <div class="evidence" id="ev63" style="transform:rotate(-2deg);"></div>
+    <div class="evidence" id="ev64" style="transform:rotate(3deg);"></div>
+
+    <div class="sheet-final" id="sheetFinal">
+      <span class="label">открыть вердикт</span>
+    </div>
+  </div>
+ </div><!-- /scene6 -->
+
+  <div class="vignette"></div><div class="grain"></div><div class="scratches"></div>
+</section>
+
+<!-- ===== ЭКРАН 7 — ВЕРДИКТ ===== -->
+<section id="screen7" class="screen">
+  <div class="bg" style="background-image:url('scene-02-sheet.png');"></div>
+
+  <div class="sheet-content" id="verdictSheet">
+    <div class="doc-body" id="verdictBody"></div>
+
+    <div class="signature-block" id="signatureBlock">
+      <div class="signature-line">
+        <span class="label-text">Расследовал —</span>
+        <input type="text" id="studentName" placeholder="фамилия ученика" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="stamp-wrap" id="stampWrap">
+        <div class="stamp" id="stamp">
+          Проверено
+          <span class="stamp-date" id="stampDate"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="doc-actions" id="verdictActions">
+      <button class="btn-start" id="closeCaseBtn" disabled>[ Дальше ]</button>
+    </div>
+  </div>
+
+  <button class="back-to-board" id="backToBoardBtn">[ Вернуться к доске ]</button>
+  <button class="skip-btn" data-skip="screen7">пропустить</button>
+
+  <div class="vignette"></div><div class="grain"></div><div class="scratches"></div>
+</section>
+
+<!-- ===== ЭКРАН 8 — ФИНАЛ НА ПЛЁНКЕ ===== -->
+<section id="screen8" class="screen">
+  <div class="film-frame" id="filmFrame">
+    <div class="ff-rail ff-l"></div>
+    <div class="ff-rail ff-r"></div>
+    <div class="ff-mark ff-mark-l">35 мм · СВ. 4 · ДЕЛО №1951</div>
+    <div class="ff-mark ff-mark-r">МОСФИЛЬМ · 1951</div>
+  </div>
+
+  <div class="film-stage" id="filmStage">
+    <div class="film-beam"></div>
+    <div class="film-window" id="filmWindow">
+      <div class="film-inner" id="filmInner"></div>
+    </div>
+  </div>
+
+  <div class="film-noise"></div>
+  <div class="film-flash"></div>
+  <div class="film-scratches">
+    <i style="left:17%;  animation-duration:3.6s; animation-delay:.4s;"></i>
+    <i style="left:38%;  animation-duration:2.9s; animation-delay:1.3s; width:2px; opacity:.55;"></i>
+    <i style="left:61%;  animation-duration:4.2s; animation-delay:.9s;"></i>
+    <i style="left:79%;  animation-duration:3.4s; animation-delay:2.1s;"></i>
+    <i style="left:92%;  animation-duration:4.6s; animation-delay:.2s; opacity:.5;"></i>
+  </div>
+  <div class="film-streak"></div>
+
+  <div class="film-caption" id="filmCaption">
+    <div class="fc-text" id="fcText"></div>
+    <div class="film-end" id="filmEnd">
+      <div class="fe-stamp">1951<small>дело закрыто</small></div>
+    </div>
+  </div>
+
+  <div class="flare" id="flare"></div>
+
+  <button class="back-to-board" id="backToVerdictBtn">[ Вернуться к вердикту ]</button>
+  <button class="skip-btn" data-skip="screen8">пропустить</button>
+
+  <!-- кнопка «Источники» -->
+  <button id="sourcesBtn">[ Источники ]</button>
+
+  <div class="vignette"></div><div class="grain"></div><div class="scratches"></div>
+</section>
+
+<!-- МОДАЛЬНОЕ ОКНО ИСТОЧНИКОВ -->
+<div id="sourcesModal">
+  <div class="sources-panel">
+    <h3>Источники · Дело №1951</h3>
+
+    <div class="src-block">
+      <h4>Выпуск</h4>
+      <p>Погодовая таблица выпуска (1951 — 9: 5 спектаклей + 4 полнометражных; 1953 — 45; 1956 — 104/98):
+        <br><a href="https://ru.wikipedia.org/wiki/Малокартинье" target="_blank" rel="noopener">ru.wikipedia.org/wiki/Малокартинье</a></p>
+    </div>
+
+    <div class="src-block">
+      <h4>БРЭ</h4>
+      <p>«Малокартинье» — два этапа: 1941–1945 и 1946–1952:
+        <br><a href="https://bigenc.ru/c/malokartin-e-30eeb2" target="_blank" rel="noopener">bigenc.ru/c/malokartin-e-30eeb2</a></p>
+    </div>
+
+    <div class="src-block">
+      <h4>План / факт</h4>
+      <p>Планы и факт по годам (1946: 40/20, 1947: 30/20, 1948: 40/16) — «Расширение и восстановление послевоенной советской сети кинопроката»:
+        <br><a href="https://cyberleninka.ru/article/n/rasshirenie-i-vosstanovlenie-poslevoennoy-sovetskoy-seti-kinoprokat a-i-kinopokaza-problemy-i-resheniya-1946-1950" target="_blank" rel="noopener">cyberleninka.ru · расширение и восстановление сети кинопроката</a></p>
+    </div>
+
+    <div class="src-block">
+      <h4>Резолюция</h4>
+      <p>Резолюция 7.04.1948 о сокращении расходов вдвое — с архивными шифрами (РГАСПИ. Ф. 17. Оп. 116. Д. 345):
+        <br><a href="https://articult.rsuh.ru/articult-34-2-2019/articult-34-2-2019-tanis.php" target="_blank" rel="noopener">articult.rsuh.ru · Танис, 1948</a></p>
+    </div>
+
+    <div class="src-block">
+      <h4>Постановление</h4>
+      <p>Постановление ЦК 4.09.1946 «О кинофильме „Большая жизнь“» — полный текст:
+        <br><a href="https://diletant.media/articles/35098624" target="_blank" rel="noopener">diletant.media · «Большая жизнь»</a></p>
+    </div>
+
+    <div class="src-block">
+      <h4>Сталин</h4>
+      <p>Выступление Сталина на Оргбюро по «Большой жизни»; запрет «Ивана Грозного» ч. 2:
+        <br><a href="https://csdfmuseum.ru/history/1456" target="_blank" rel="noopener">csdfmuseum.ru · история, 1456</a></p>
+    </div>
+
+    <div class="src-block">
+      <h4>16 фильмов · Пономаренко</h4>
+      <p>«Прощай, Америка!» — остановка производства в марте 1951, 16 фильмов одним решением Политбюро:
+        <br><a href="https://ru.wikipedia.org/wiki/Прощай,_Америка!" target="_blank" rel="noopener">«Прощай, Америка!» — Википедия</a></p>
+      <p>Пономаренко, 6.07.1953 — «жанровое оскудение»:
+        <br><a href="https://ru.wikipedia.org/wiki/Кинематограф_СССР" target="_blank" rel="noopener">Кинематограф СССР — Википедия</a></p>
+    </div>
+
+    <div class="src-block">
+      <h4>Киносеть · касса</h4>
+      <p>Киносеть 1952: 1 108 млн обслуживаний, 7,9 на жителя (город 13,9 / село 4):
+        <br><a href="https://cyberleninka.ru/article/n/sovetskiy-kinoprokat-i-kinopokaz-v-epohu-ottepeli-vozrozhdenie-kino otrasli" target="_blank" rel="noopener">cyberleninka.ru · советский кинопрокат в эпоху оттепели</a></p>
+      <p>Касса 1950: «Смелые люди» — 41,2 млн (1-е), «Кубанские казаки» — 40,6 млн (2-е):
+        <br><a href="https://kinanet.livejournal.com/1796178.html" target="_blank" rel="noopener">kinanet.livejournal.com · касса 1950</a></p>
+    </div>
+
+    <div class="src-block">
+      <h4>«Правда» · Фомин</h4>
+      <p>«Преодолеть отставание драматургии», «Правда», 7.04.1952 и термин «бесконфликтность»:
+        <br><a href="https://ru.wikipedia.org/wiki/Теория_бесконфликтности" target="_blank" rel="noopener">Теория бесконфликтности — Википедия</a></p>
+      <p>Фомин о «малокартинье» и цифре 9:
+        <br><a href="https://portal-kultura.ru/articles/cinema/370244-istorik-kino-valeriy-fomin-industriya-u-nas-nalazhena -a-tvorchestva-net" target="_blank" rel="noopener">portal-kultura.ru · Валерий Фомин</a></p>
+    </div>
+
+    <button class="sources-close" id="sourcesClose">[ Закрыть ]</button>
+  </div>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="rough">
+    <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="3" seed="9" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2"
+      xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+
+<div id="fade"></div>
+
+<!-- ===== РЕДАКТОР НИТЕЙ (только экран 6) ===== -->
+<button id="threadEditorBtn">[ РЕДАКТОР НИТЕЙ ]</button>
+<div id="threadEditorOverlay">
+  <svg id="threadEditorSvg" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+</div>
+<div id="threadEditorBar">
+  <span class="hint">Клик → начало, клик → конец. ПКМ по линии — удалить.</span>
+  <button id="threadCopy">СКОПИРОВАТЬ CFG</button>
+  <button id="threadClear">ОЧИСТИТЬ</button>
+  <button id="threadClose">ЗАКРЫТЬ</button>
+  <span class="cfg" id="threadCfgOut">—</span>
+</div>
+
+<!-- ===== ПЕРЕКЛЮЧАТЕЛЬ СЛАЙДОВ ===== -->
+<button id="navToggle" title="Переключатель слайдов (E)">≡</button>
+<div id="navPanel">
+  <button class="nav-arrow" id="navPrev">‹</button>
+  <button class="nav-num" data-nav="1">1</button>
+  <button class="nav-num" data-nav="2">2</button>
+  <button class="nav-num" data-nav="3">3</button>
+  <button class="nav-num" data-nav="4">4</button>
+  <button class="nav-num" data-nav="5">5</button>
+  <button class="nav-num" data-nav="6">6</button>
+  <button class="nav-num" data-nav="7">7</button>
+  <button class="nav-num" data-nav="8">8</button>
+  <button class="nav-arrow" id="navNext">›</button>
+</div>
+
+<script>
+const CFG = {
+  "door": { "left": 40.14, "top": 11.04, "width": 9.65, "height": 58.88 },
+  "lamp": { "left": 24.58, "top": 55.58, "width": 10.83, "height": 36.04 },
+  "board": { "left": 27.29, "top": 7.11, "width": 47.64, "height": 52.03 },
+  "sheet": { "left": 45.49, "top": 18.02, "width": 11.67, "height": 29.06 },
+  "sheetText": { "left": 28.4, "top": 2.03, "width": 43.19, "height": 91.37 },
+  "card": { "left": 60.28, "top": 6.6, "width": 31.53, "height": 35.03 },
+  "notebookText": { "left": 12.64, "top": 14.85, "width": 77.85, "height": 72.72, "split": 50 },
+  "evidence": [
+    { "left": 32.85, "top": 14.72, "width": 6.88, "height": 11.04 },
+    { "left": 63.47, "top": 14.59, "width": 6.81, "height": 10.91 },
+    { "left": 62.92, "top": 40.10, "width": 7.71, "height": 8.63 },
+    { "left": 34.24, "top": 40.10, "width": 6.53, "height": 8.25 }
+  ],
+  "threads": [
+    { "sx": 36.11111111111111, "sy": 14.847715736040609, "ex": 45.416666666666664, "ey": 19.543147208121827 },
+    { "sx": 67.15277777777777, "sy": 14.593908629441623, "ex": 57.08333333333333, "ey": 19.670050761421322 },
+    { "sx": 66.66666666666666, "sy": 40.10152284263959,  "ex": 57.291666666666664, "ey": 43.90862944162436 },
+    { "sx": 66.59722222222221, "sy": 40.10152284263959,  "ex": 67.08333333333333,  "ey": 27.411167512690355 },
+    { "sx": 66.04166666666667, "sy": 52.91878172588832,  "ex": 57.22222222222222,  "ey": 46.5736040609137 },
+    { "sx": 36.80555555555556, "sy": 52.28426395939086,  "ex": 46.111111111111114, "ey": 45.93908629441624 },
+    { "sx": 37.56944444444444, "sy": 39.974619289340104, "ex": 46.31944444444444,  "ey": 45.81218274111675 },
+    { "sx": 37.5,               "sy": 40.22842639593909,  "ex": 36.25,              "ey": 27.66497461928934 }
+  ]
+};
+
+const CASES = {
+  war: {
+    title: 'Подозреваемый первый — война',
+    photo: 'photo-war.png',
+    question: 'Доводы сильные: в сорок первом — шестьдесят четыре картины, в сорок втором — тридцать четыре, в сорок третьем — двадцать три. «Мосфильм» и «Ленфильм» уехали в Алма-Ату, плёнки нет, павильоны стоят. Твой вердикт?',
+    choices: [
+      { key: 'A', label: 'А — Причина' },
+      { key: 'B', label: 'Б — Не причина' },
+      { key: 'C', label: 'В — Причина частично' }
+    ],
+    answers: {
+      A: { correct: false, text: '«Слишком просто. Война объясняет провал до сорок пятого — и не объясняет ни одного года после. Возвращайся».' },
+      B: { correct: false, text: '«Нет, виновата. Но не во всём. Смотри на годы после Победы».' },
+      C: { correct: true,  text: '«Точно. Война объясняет обвал сорок второго — сорок четвёртого. Она не объясняет, почему в сорок восьмом сняли семнадцать — меньше, чем в последний военный год. Война бьёт резко и отпускает. Этот график не отпускает».' }
+    },
+    onSolved: 'unlockSecond',
+    markEl: 'ev41'
+  },
+  economy: {
+    title: 'Директива об экономии — подозреваемый второй',
+    photo: 'photo-economy.png',
+    question: 'Седьмое апреля сорок восьмого. Оргбюро ЦК поручает разработать вопрос — цитирую: «о сокращении вдвое расходов по производству кинофильмов и мероприятиях по увеличению вдвое доходов от кино». В июне Политбюро оформляет курс. Что это значит на языке производства?',
+    choices: [
+      { key: 'A', label: 'А — Кинематограф перевели на самоокупаемость — снимать стали меньше и дешевле.' },
+      { key: 'B', label: 'Б — Это техническая бумага, к количеству фильмов отношения не имеет.' },
+      { key: 'C', label: 'В — Это приказ увеличить выпуск.' }
+    ],
+    answers: {
+      A: { correct: true,  text: '«Именно. Вдвое меньше денег, вдвое больше отдачи. При такой арифметике выгодно снимать мало и кассово. С этого года график идёт вниз ровно: сорок восьмой — семнадцать, сорок девятый — восемнадцать, пятидесятый — тринадцать, пятьдесят первый — девять».' },
+      B: { correct: false, text: '«Бумага с последствиями. Сверь цифры после сорок восьмого».' },
+      C: { correct: false, text: '«Наоборот. Перечитай: расходы — вдвое вниз».' }
+    },
+    onSolved: 'unlockThird',
+    markEl: 'ev42'
+  },
+  ideology: {
+    title: 'Идеологический контроль — подозреваемый третий',
+    photo: 'photo-ideology.png',
+    question: 'Четвёртое сентября сорок шестого. Постановление ЦК: картины «порочны в идейно-политическом и крайне слабы в художественном отношении». Вторая серия «Ивана Грозного» запрещена лично — выйдет только в пятьдесят восьмом. А в марте пятьдесят первого в павильоне, где снимали Довженко, погасили свет: без объяснений, группу рассчитали, производство остановили. И не одну картину — сразу шестнадцать. При девяти сданных. Твой вердикт?',
+    choices: [
+      { key: 'A', label: 'А — Причина' },
+      { key: 'B', label: 'Б — Не причина — это про идеологию, а не про количество' },
+      { key: 'C', label: 'В — Причина частично' }
+    ],
+    answers: {
+      A: { correct: true,  text: '«Да. Запрещённый фильм — это снятый фильм, которого нет в списке. Шестнадцать остановленных при девяти сданных — вот и весь пятьдесят первый».' },
+      B: { correct: false, text: '«Идеология и количество здесь одно и то же. Каждая запрещённая картина — минус одна строка в списке выпуска».' },
+      C: { correct: false, text: '«Частично — было бы верно, если б речь шла об одном фильме. Но их остановили шестнадцать».' }
+    },
+    onSolved: 'unlockFourth',
+    markEl: 'ev43'
+  },
+  script: {
+    title: 'Сценарный голод — подозреваемый четвёртый',
+    photo: 'photo-script.png',
+    question: 'При плане-раскладке рядом: «план / факт». «Сорок шестой: планировали сорок картин — сдали двадцать. Сорок седьмой: тридцать — двадцать. Сорок восьмой: сорок — шестнадцать. Передовая „Правды“ от седьмого апреля пятьдесят второго так и называется: „Преодолеть отставание драматургии“. Что это значит?»',
+    choices: [
+      { key: 'A', label: 'А — Планы были завышены, но снимать было из чего.' },
+      { key: 'B', label: 'Б — Снимать было нечего: сценариев не хватало, и это признавали официально.' },
+      { key: 'C', label: 'В — Сценариев было в избытке, их не пропускали.' }
+    ],
+    answers: {
+      B: { correct: true,  text: '«Верно. Провал планов — не разгильдяйство, а отсутствие материала. И признано в печати, изнутри системы».' },
+      A: { correct: false, text: '«Планы проваливались вдвое три года подряд — это не про амбиции плана».' },
+      C: { correct: false, text: '«Сценариев не хватало — отсюда и слово „отставание“ в названии передовой».' }
+    },
+    onSolved: 'finish',
+    markEl: 'ev44'
+  }
+};
+
+const $ = (id) => document.getElementById(id);
+const setBox = (el, b) => {
+  el.style.left   = b.left + '%';
+  el.style.top    = b.top + '%';
+  el.style.width  = b.width + '%';
+  el.style.height = b.height + '%';
+};
+
+let transitionLock = false;
+let currentScreen = 1;
+let screen1Timers = [];
+let typingTimers = [];
+let handTimers = [];
+let verdictTypingTimers = [];
+let allSolved = false;
+
+function fadeTo(screenNumber) {
+  if (transitionLock || screenNumber === currentScreen) return;
+  transitionLock = true;
+  document.body.classList.add('locked');
+  const fade = $('fade');
+  const leaving = $('screen' + currentScreen);
+  if (currentScreen === 6) leaving.classList.add('dissolving');
+  fade.classList.add('active');
+  setTimeout(() => {
+    $('screen' + currentScreen).classList.remove('active');
+    leaving.classList.remove('dissolving');
+    $('screen' + screenNumber).classList.add('active');
+    currentScreen = screenNumber;
+    onScreenEnter(screenNumber);
+    setTimeout(() => {
+      fade.classList.remove('active');
+      transitionLock = false;
+      document.body.classList.remove('locked');
+    }, 1000);
+  }, 1000);
+}
+
+/* ================== ЭКРАН 1 ================== */
+function initScreen1() {
+  applyDoor();
+  if (!$('doorHit').dataset.bound) {
+    $('doorHit').dataset.bound = '1';
+    $('doorHit').addEventListener('click', () => {
+      if (!transitionLock) fadeTo(2);
+    });
+  }
+  runScreen1Timings();
+}
+function applyDoor() {
+  const d = CFG.door;
+  setBox($('doorHit'), d);
+  setBox($('doorGlow'), d);
+}
+function runScreen1Timings() {
+  screen1Timers.forEach(clearTimeout);
+  screen1Timers = [];
+  $('doorGlow').classList.remove('on');
+  $('doorHit').classList.remove('ready');
+  $('doorHint').classList.remove('on');
+  $('titleCredits').classList.remove('on');
+  $('doorShade').style.opacity = '1';
+
+  const bg = document.querySelector('#screen1 .bg');
+  bg.style.animation = 'none';
+  void bg.offsetWidth;
+  bg.style.animation = 'zoomDoor 7s cubic-bezier(0.4, 0, 0.2, 1) forwards';
+
+  screen1Timers.push(setTimeout(() => {
+    if (currentScreen !== 1) return;
+    $('doorGlow').classList.add('on');
+    $('doorShade').style.opacity = '0';
+    $('doorHit').classList.add('ready');
+    $('titleCredits').classList.add('on');
+  }, 4200));
+
+  screen1Timers.push(setTimeout(() => {
+    if (currentScreen !== 1) return;
+    $('doorHint').classList.add('on');
+  }, 6200));
+}
+function skipScreen1() {
+  screen1Timers.forEach(clearTimeout);
+  screen1Timers = [];
+  const bg = document.querySelector('#screen1 .bg');
+  bg.style.animation = 'none';
+  bg.style.transform = 'scale(1.35)';
+  $('doorGlow').classList.add('on');
+  $('doorShade').style.opacity = '0';
+  $('doorHit').classList.add('ready');
+  $('titleCredits').classList.add('on');
+  $('doorHint').classList.add('on');
+}
+
+/* ================== ЭКРАН 2 ================== */
+function initScreen2() {
+  setBox($('lampGlow'), CFG.lamp);
+  setBox($('sheetHotspot'), CFG.sheet);
+  const ids = ['ev1', 'ev2', 'ev3', 'ev4'];
+  CFG.evidence.forEach((box, i) => {
+    const el = $(ids[i]);
+    setBox(el, box);
+    el.style.backgroundImage = `url('evidence-${i + 1}.png')`;
+  });
+  createDust('dustLayer');
+  if (!$('sheetHotspot').dataset.bound) {
+    $('sheetHotspot').dataset.bound = '1';
+    $('sheetHotspot').addEventListener('click', () => {
+      if (!transitionLock) fadeTo(3);
+    });
+  }
+}
+function createDust(layerId) {
+  const layer = $(layerId);
+  if (!layer || layer.dataset.done) return;
+  layer.dataset.done = '1';
+  for (let i = 0; i < 26; i++) {
+    const d = document.createElement('div');
+    d.className = 'dust';
+    const inLamp = Math.random() < 0.8;
+    d.style.left = (inLamp ? CFG.lamp.left + Math.random() * CFG.lamp.width
+                           : Math.random() * 100) + '%';
+    d.style.top  = (inLamp ? CFG.lamp.top + Math.random() * CFG.lamp.height
+                           : 30 + Math.random() * 60) + '%';
+    const dur = 6 + Math.random() * 8;
+    d.style.animationDuration = dur + 's';
+    d.style.animationDelay = (-Math.random() * dur) + 's';
+    d.style.opacity = (0.3 + Math.random() * 0.6).toFixed(2);
+    const s = 1 + Math.random() * 2.5;
+    d.style.width = d.style.height = s + 'px';
+    layer.appendChild(d);
+  }
+}
+
+/* ================== ЭКРАН 3 ================== */
+function initScreen3() {
+  applySheetText();
+  const btn = $('startInvestigation');
+  if (btn && !btn.dataset.bound) {
+    btn.dataset.bound = '1';
+    btn.addEventListener('click', () => {
+      if (!transitionLock) fadeTo(4);
+    });
+  }
+  runTypewriter();
+}
+function applySheetText() { setBox($('sheetContent'), CFG.sheetText); }
+
+const TITLE_TEXT = "1947 — 47, 1951 — 9";
+const BODY_PARAS = [
+  "Дело №1951.",
+  "Сорок седьмой год — сорок семь картин. Пятьдесят первый — девять. Страна не потеряла студии, не потеряла режиссёров, не потеряла зрителя. И всё-таки девять.",
+  "Вопрос один: почему?",
+  "Подозреваемых четверо. Твоя работа — проверить каждого по документу.",
+  "Начнём?"
+];
+const TITLE_SPEED = 220;
+const BODY_SPEED  = 18;
+const PAUSE_BEFORE_CIRCLE = 2000;
+const PAUSE_BEFORE_BODY   = 500;
+const PAUSE_BETWEEN_PARAS = 300;
+
+const NINE_SVG = `
+<svg class="nine-svg" viewBox="0 0 100 120" preserveAspectRatio="none" aria-hidden="true">
+  <path d="M 82 18
+           C 96 30, 98 58, 88 84
+           C 76 112, 48 122, 26 114
+           C 6 106, 2 78, 10 52
+           C 18 26, 40 10, 64 12
+           C 74 13, 80 16, 86 22
+           C 90 26, 92 30, 92 34" />
+</svg>`;
+
+function runTypewriter(skipInstant) {
+  typingTimers.forEach(clearTimeout);
+  typingTimers = [];
+
+  const titleEl = $('typeTitle');
+  const bodyEl  = $('typeBody');
+  const actions = $('docActions');
+
+  if (skipInstant) {
+    titleEl.innerHTML = TITLE_TEXT.replace(/(9)(?![\s\S]*9)/, `<span class="nine-wrap circled"><span class="n9">9</span>${NINE_SVG}</span>`);
+    bodyEl.innerHTML = BODY_PARAS.map(p => `<p>${escapeHtml(p)}</p>`).join('');
+    actions.classList.add('show');
+    return;
+  }
+
+  titleEl.innerHTML = '';
+  bodyEl.innerHTML  = '';
+  actions.classList.remove('show');
+
+  const caret = document.createElement('span');
+  caret.className = 'caret';
+  titleEl.appendChild(caret);
+
+  let i = 0;
+  function typeTitle() {
+    if (currentScreen !== 3) return;
+    if (i < TITLE_TEXT.length) {
+      caret.insertAdjacentText('beforebegin', TITLE_TEXT[i]);
+      i++;
+      typingTimers.push(setTimeout(typeTitle, TITLE_SPEED + Math.random() * 50));
+    } else {
+      caret.remove();
+      typingTimers.push(setTimeout(circleLastNine, PAUSE_BEFORE_CIRCLE));
+    }
+  }
+
+  function circleLastNine() {
+    if (currentScreen !== 3) return;
+    const txt = titleEl.textContent;
+    const lastIdx = txt.lastIndexOf('9');
+    if (lastIdx === -1) { typingTimers.push(setTimeout(typeBodyStart, PAUSE_BEFORE_BODY)); return; }
+    const before = txt.slice(0, lastIdx);
+    const after  = txt.slice(lastIdx + 1);
+    titleEl.innerHTML =
+      escapeHtml(before) +
+      `<span class="nine-wrap" id="nineWrap"><span class="n9">9</span>${NINE_SVG}</span>` +
+      escapeHtml(after);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const w = $('nineWrap');
+      if (w) w.classList.add('circled');
+    }));
+    typingTimers.push(setTimeout(typeBodyStart, PAUSE_BEFORE_BODY));
+  }
+
+  function typeBodyStart() {
+    if (currentScreen !== 3) return;
+    const bodyCaret = document.createElement('span');
+    bodyCaret.className = 'caret';
+    bodyEl.appendChild(bodyCaret);
+
+    let paraIdx = 0, charIdx = 0;
+    let para = document.createElement('p');
+    bodyEl.insertBefore(para, bodyCaret);
+
+    function step() {
+      if (currentScreen !== 3) return;
+      if (paraIdx >= BODY_PARAS.length) {
+        bodyCaret.remove();
+        actions.classList.add('show');
+        return;
+      }
+      const line = BODY_PARAS[paraIdx];
+      if (charIdx < line.length) {
+        para.appendChild(document.createTextNode(line[charIdx]));
+        charIdx++;
+        typingTimers.push(setTimeout(step, BODY_SPEED + Math.random() * 25));
+      } else {
+        paraIdx++; charIdx = 0;
+        if (paraIdx < BODY_PARAS.length) {
+          para = document.createElement('p');
+          bodyEl.insertBefore(para, bodyCaret);
+          typingTimers.push(setTimeout(step, PAUSE_BETWEEN_PARAS));
+        } else typingTimers.push(setTimeout(step, 0));
+      }
+    }
+    step();
+  }
+
+  typeTitle();
+}
+
+function escapeHtml(s) {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+/* ================== ЭКРАН 4 ================== */
+function initScreen4() {
+  setBox($('lampGlow4'), CFG.lamp);
+  createDust('dustLayer4');
+  const ids = ['ev41', 'ev42', 'ev43', 'ev44'];
+  CFG.evidence.forEach((box, i) => {
+    const el = $(ids[i]);
+    setBox(el, box);
+    if (!el.style.backgroundImage) {
+      el.style.backgroundImage = `url('evidence-${i + 1}.png')`;
+    }
+  });
+  if (!window.__checked) window.__checked = new Set();
+  Object.values(CASES).forEach(c => {
+    if (c.markEl && window.__checked.has(c.markEl)) ensureStamp(c.markEl);
+  });
+  if (!window.__evInit) {
+    window.__evInit = true;
+    ids.forEach(id => {
+      const el = $(id);
+      el.classList.remove('active-ev', 'clickable');
+      el.classList.add('dim');
+    });
+    activateEvidence('ev41', 'war');
+  }
+}
+function activateEvidence(id, caseKey) {
+  const el = $(id);
+  el.classList.remove('dim');
+  el.classList.add('active-ev', 'clickable');
+  if (!el.dataset.bound) {
+    el.dataset.bound = '1';
+    el.addEventListener('click', () => {
+      if (transitionLock) return;
+      openCase(caseKey);
+      fadeTo(5);
+    });
+  }
+}
+function ensureStamp(elId) {
+  const el = $(elId);
+  if (!el) return;
+  let stamp = el.querySelector('.stamp-check');
+  if (!stamp) {
+    stamp = document.createElement('div');
+    stamp.className = 'stamp-check';
+    stamp.textContent = 'ПРОВЕРЕНО';
+    el.appendChild(stamp);
+  }
+  requestAnimationFrame(() => requestAnimationFrame(() => stamp.classList.add('show')));
+}
+function addStamp(elId) {
+  if (!window.__checked) window.__checked = new Set();
+  window.__checked.add(elId);
+  ensureStamp(elId);
+}
+function unlockSecondEvidence() {
+  const first = $('ev41'), second = $('ev42');
+  if (first) { first.classList.remove('active-ev', 'clickable'); first.classList.add('dim'); addStamp('ev41'); }
+  if (second) activateEvidence('ev42', 'economy');
+}
+function unlockThirdEvidence() {
+  const second = $('ev42'), third = $('ev43');
+  if (second) { second.classList.remove('active-ev', 'clickable'); second.classList.add('dim'); addStamp('ev42'); }
+  if (third) activateEvidence('ev43', 'ideology');
+}
+function unlockFourthEvidence() {
+  const third = $('ev43'), fourth = $('ev44');
+  if (third) { third.classList.remove('active-ev', 'clickable'); third.classList.add('dim'); addStamp('ev43'); }
+  if (fourth) activateEvidence('ev44', 'script');
+}
+function onAllSolved() {
+  allSolved = true;
+  addStamp('ev44');
+  fadeTo(6);
+}
+
+/* ================== ЭКРАН 5 ================== */
+let currentCaseKey = 'war';
+let verdictBound = false;
+let currentCase = null;
+
+function initScreen5() {
+  applyNotebookText();
+  if (!verdictBound) {
+    verdictBound = true;
+    bindVerdict();
+  }
+  renderCase(currentCaseKey);
+}
+function applyCard(photoFile) {
+  const el = $('pinCard');
+  if (!el) return;
+  setBox(el, CFG.card);
+  if (photoFile) {
+    el.style.backgroundImage = `url('${photoFile}')`;
+    el.style.backgroundSize = 'cover';
+    el.style.backgroundPosition = 'center';
+    el.style.backgroundRepeat = 'no-repeat';
+    el.style.opacity = '1';
+  } else {
+    el.style.opacity = '0';
+  }
+}
+function applyNotebookText() {
+  const el = $('notebookText');
+  if (!el) return;
+  const b = CFG.notebookText;
+  setBox(el, b);
+  el.style.setProperty('--split', (b.split != null ? b.split : 50) + '%');
+}
+
+function openCase(key) {
+  currentCaseKey = key;
+  if (currentScreen === 5) renderCase(key);
+}
+
+function renderCase(key) {
+  const data = CASES[key];
+  if (!data) return;
+  currentCase = data;
+
+  applyCard(data.photo);
+
+  const tEl = $('nbTitle');
+  const qEl = $('nbQuestion');
+  const chEl = $('nbChoices');
+  tEl.textContent = '';
+  qEl.textContent = '';
+  chEl.innerHTML = '';
+  $('solvedOverlay').classList.remove('show');
+
+  handTimers.forEach(clearTimeout);
+  handTimers = [];
+
+  let ti = 0;
+  const TITLE_SPEED_HAND = 26;
+  function writeTitle() {
+    if (currentScreen !== 5) return;
+    if (ti < data.title.length) {
+      tEl.textContent = data.title.slice(0, ti + 1);
+      ti++;
+      handTimers.push(setTimeout(writeTitle, TITLE_SPEED_HAND + Math.random() * 18));
+    } else {
+      handTimers.push(setTimeout(writeQuestion, 300));
+    }
+  }
+  writeTitle();
+
+  function writeQuestion() {
+    if (currentScreen !== 5) return;
+    let qi = 0;
+    const Q_SPEED = 28;
+    function step() {
+      if (currentScreen !== 5) return;
+      if (qi < data.question.length) {
+        qEl.textContent = data.question.slice(0, qi + 1);
+        qi++;
+        handTimers.push(setTimeout(step, Q_SPEED + Math.random() * 22));
+      } else {
+        handTimers.push(setTimeout(showChoicesOneByOne, 400));
+      }
+    }
+    step();
+  }
+
+  function showChoicesOneByOne() {
+    if (currentScreen !== 5) return;
+    chEl.innerHTML = '';
+    data.choices.forEach((c, idx) => {
+      handTimers.push(setTimeout(() => {
+        if (currentScreen !== 5) return;
+        const b = document.createElement('button');
+        b.className = 'nb-choice';
+        b.dataset.choice = c.key;
+        b.textContent = c.label;
+        b.addEventListener('click', () => onChoice(c.key));
+        chEl.appendChild(b);
+        requestAnimationFrame(() => b.classList.add('shown'));
+      }, idx * 380));
+    });
+  }
+}
+
+function skipScreen5() {
+  handTimers.forEach(clearTimeout);
+  handTimers = [];
+  const data = currentCase;
+  if (!data) return;
+  $('nbTitle').textContent = data.title;
+  $('nbQuestion').textContent = data.question;
+  const chEl = $('nbChoices');
+  chEl.innerHTML = '';
+  data.choices.forEach(c => {
+    const b = document.createElement('button');
+    b.className = 'nb-choice shown';
+    b.dataset.choice = c.key;
+    b.textContent = c.label;
+    b.addEventListener('click', () => onChoice(c.key));
+    chEl.appendChild(b);
+  });
+}
+
+function onChoice(key) {
+  if (transitionLock) return;
+  const data = currentCase;
+  if (!data) return;
+  const ans = data.answers[key];
+  if (!ans) return;
+
+  document.querySelectorAll('#screen5 .nb-choice').forEach(b => b.classList.remove('selected'));
+  const chosen = document.querySelector(`#screen5 .nb-choice[data-choice="${key}"]`);
+  if (chosen) chosen.classList.add('selected');
+
+  $('solvedBody').textContent = ans.text;
+  $('solvedBody').classList.toggle('correct', !!ans.correct);
+  $('solvedEyebrow').textContent = ans.correct ? 'ОС · осмотр завершён' : 'ОС · требуется уточнение';
+  $('solvedTitle').textContent = ans.correct ? 'Улика проверена' : 'Есть сомнения';
+  $('solvedBack').style.display = ans.correct ? '' : 'none';
+  $('solvedRetry').style.display = ans.correct ? 'none' : '';
+
+  setTimeout(() => {
+    if (currentScreen === 5) $('solvedOverlay').classList.add('show');
+  }, ans.correct ? 1200 : 500);
+}
+
+function bindVerdict() {
+  if (!$('solvedBack').dataset.bound) {
+    $('solvedBack').dataset.bound = '1';
+    $('solvedBack').addEventListener('click', () => {
+      if (transitionLock) return;
+      $('solvedOverlay').classList.remove('show');
+      if (currentCase && currentCase.onSolved === 'unlockSecond') unlockSecondEvidence();
+      if (currentCase && currentCase.onSolved === 'unlockThird')  unlockThirdEvidence();
+      if (currentCase && currentCase.onSolved === 'unlockFourth') unlockFourthEvidence();
+      if (currentCase && currentCase.onSolved === 'finish') {
+        onAllSolved();
+        return;
+      }
+      fadeTo(4);
+    });
+  }
+  if (!$('solvedRetry').dataset.bound) {
+    $('solvedRetry').dataset.bound = '1';
+    $('solvedRetry').addEventListener('click', () => {
+      if (transitionLock) return;
+      $('solvedOverlay').classList.remove('show');
+    });
+  }
+}
+
+/* ================== ЭКРАН 6 ================== */
+
+const THREADS_SNAP_CENTER = false;
+
+function buildThreads6() {
+  const web = $('threadWeb6');
+  const group = $('threadGroup6');
+  if (!web || !group) return;
+
+  const rect = web.getBoundingClientRect();
+  const W = Math.max(1, Math.round(rect.width));
+  const H = Math.max(1, Math.round(rect.height));
+  web.setAttribute('viewBox', `0 0 ${W} ${H}`);
+
+  group.innerHTML = '';
+  const list = CFG.threads || [];
+
+  const cx = (CFG.sheet.left + CFG.sheet.width / 2) / 100 * W;
+  const cy = (CFG.sheet.top + CFG.sheet.height / 2) / 100 * H;
+
+  list.forEach((t, i) => {
+    const x1 = t.sx / 100 * W, y1 = t.sy / 100 * H;
+    const x2 = THREADS_SNAP_CENTER ? cx : t.ex / 100 * W;
+    const y2 = THREADS_SNAP_CENTER ? cy : t.ey / 100 * H;
+    const len = Math.round(Math.hypot(x2 - x1, y2 - y1)) + 2;
+    const delay = ((T6.lead + i * T6.step) / 1000).toFixed(2) + 's';
+    const d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+
+    ['thread-glow', 'thread-core', 'thread-silver'].forEach(cls => {
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', d);
+      path.setAttribute('class', cls);
+      path.style.setProperty('--len', len);
+      path.style.setProperty('--delay', delay);
+      group.appendChild(path);
+    });
+  });
+}
+
+const Z6 = { z: 1.6, tx: 0, ty: 0, ready: false };
+const Z6_FIT_H = 0.84;
+const Z6_FIT_W = 0.86;
+const Z6_TOP   = 0.10;
+
+function computeZoom6() {
+  const b = CFG.board;
+  const cx = b.left + b.width / 2;
+  const cy = b.top + b.height / 2;
+
+  const z = Math.min((Z6_FIT_H * 100) / b.height, (Z6_FIT_W * 100) / b.width);
+  const targetY = Z6_TOP * 100 + (b.height * z) / 2;
+
+  Z6.z  = z;
+  Z6.tx = 50 - cx;
+  Z6.ty = targetY - cy;
+  Z6.ready = true;
+
+  const sc = $('scene6');
+  sc.style.setProperty('--z6', z.toFixed(4));
+  sc.style.setProperty('--tx6', Z6.tx.toFixed(3) + '%');
+  sc.style.setProperty('--ty6', Z6.ty.toFixed(3) + '%');
+}
+
+const T6 = {
+  hold:      1700,
+  zoom:      2600,
+  lead:       400,
+  step:       700,
+  draw:      2200
+};
+function threadsTotal() {
+  const n = (CFG.threads || []).length || 1;
+  return T6.lead + (n - 1) * T6.step + T6.draw;
+}
+
+function playThreads6() {
+  const web = $('threadWeb6');
+  if (!web) return;
+  web.classList.remove('ready');
+  buildThreads6();
+  void web.getBoundingClientRect();
+  requestAnimationFrame(() => requestAnimationFrame(() => web.classList.add('ready')));
+}
+
+function initScreen6() {
+  const ids = ['ev61', 'ev62', 'ev63', 'ev64'];
+  CFG.evidence.forEach((box, i) => {
+    const el = $(ids[i]);
+    setBox(el, box);
+    if (!el.style.backgroundImage) {
+      el.style.backgroundImage = `url('evidence-${i + 1}.png')`;
+    }
+  });
+  setBox($('sheetFinal'), CFG.sheet);
+
+  ids.forEach(id => {
+    const el = $(id);
+    let stamp = el.querySelector('.stamp-check');
+    if (!stamp) {
+      stamp = document.createElement('div');
+      stamp.className = 'stamp-check';
+      stamp.textContent = 'ПРОВЕРЕНО';
+      el.appendChild(stamp);
+    }
+    requestAnimationFrame(() => requestAnimationFrame(() => stamp.classList.add('show')));
+  });
+
+  const sf = $('sheetFinal');
+  if (!sf.dataset.bound) {
+    sf.dataset.bound = '1';
+    sf.addEventListener('click', () => {
+      if (transitionLock) return;
+      fadeTo(7);
+    });
+  }
+
+  const s6 = $('screen6');
+  s6.classList.remove('zoom-in');
+  sf.classList.remove('pulse', 'ready');
+  computeZoom6();
+
+  t6Timers.forEach(clearTimeout);
+  t6Timers.length = 0;
+
+  t6Timers.push(setTimeout(() => {
+    if (currentScreen !== 6) return;
+    s6.classList.add('zoom-in');
+  }, T6.hold));
+
+  t6Timers.push(setTimeout(() => {
+    if (currentScreen !== 6) return;
+    playThreads6();
+
+    t6Timers.push(setTimeout(() => {
+      if (currentScreen !== 6) return;
+      sf.classList.add('pulse', 'ready');
+    }, threadsTotal() + 250));
+  }, T6.hold + T6.zoom));
+}
+
+let t6Timers = [];
+
+/* ================== ЭКРАН 7 — ВЕРДИКТ ================== */
+const VERDICT_PARAS = [
+  'Вердикт.',
+  'Девять фильмов — не война и не упадок духа. Это административное решение, у которого видно все звенья: директиву об экономии, ужесточённый контроль, остановленные картины и пустой сценарный портфель. Война открыла счёт, но счёт не закрыла.',
+  'И главное: причина была административной — и лечение оказалось административным. Пятьдесят третий — сорок пять картин. Пятьдесят шестой — сто четыре.'
+];
+
+function initScreen7() {
+  if (!$('closeCaseBtn').dataset.bound) {
+    $('closeCaseBtn').dataset.bound = '1';
+    $('closeCaseBtn').addEventListener('click', () => {
+      if ($('closeCaseBtn').disabled) return;
+      if (transitionLock) return;
+      fadeTo(8);
+    });
+  }
+  if (!$('backToBoardBtn').dataset.bound) {
+    $('backToBoardBtn').dataset.bound = '1';
+    $('backToBoardBtn').addEventListener('click', () => {
+      if (transitionLock) return;
+      fadeTo(6);
+    });
+  }
+  const input = $('studentName');
+  if (!input.dataset.bound) {
+    input.dataset.bound = '1';
+    const onChange = () => {
+      const has = input.value.trim().length > 0;
+      $('closeCaseBtn').disabled = !has;
+      if (has) showStamp();
+      else $('stamp').classList.remove('show');
+    };
+    input.addEventListener('input', onChange);
+    input.addEventListener('blur', onChange);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') input.blur();
+    });
+  }
+  $('stamp').classList.remove('show');
+  $('closeCaseBtn').disabled = true;
+  $('signatureBlock').classList.remove('show');
+  $('verdictActions').classList.remove('show');
+
+  runVerdictTyping();
+}
+
+function showStamp() {
+  const stamp = $('stamp');
+  const dateEl = $('stampDate');
+  const d = new Date();
+  const dd = String(d.getDate()).padStart(2, '0');
+  const yyyy = d.getFullYear();
+  const months = ['января','февраля','марта','апреля','мая','июня',
+                  'июля','августа','сентября','октября','ноября','декабря'];
+  dateEl.textContent = dd + ' ' + months[d.getMonth()] + ' ' + yyyy;
+  stamp.classList.remove('show');
+  void stamp.offsetWidth;
+  requestAnimationFrame(() => stamp.classList.add('show'));
+}
+
+function runVerdictTyping(skipInstant) {
+  verdictTypingTimers.forEach(clearTimeout);
+  verdictTypingTimers = [];
+
+  const bodyEl = $('verdictBody');
+  const actions = $('verdictActions');
+  const sigBlock = $('signatureBlock');
+
+  if (skipInstant) {
+    bodyEl.innerHTML = VERDICT_PARAS.map((p, i) =>
+      `<p${i === 0 ? ' class="accent"' : ''}>${escapeHtml(p)}</p>`).join('');
+    actions.classList.add('show');
+    sigBlock.classList.add('show');
+    return;
+  }
+
+  bodyEl.innerHTML = '';
+  actions.classList.remove('show');
+  sigBlock.classList.remove('show');
+
+  let paraIdx = 0;
+  let charIdx = 0;
+
+  let para = document.createElement('p');
+  if (paraIdx === 0) para.className = 'accent';
+  bodyEl.appendChild(para);
+
+  const caret = document.createElement('span');
+  caret.className = 'caret';
+  para.appendChild(caret);
+
+  function step() {
+    if (currentScreen !== 7) return;
+    if (paraIdx >= VERDICT_PARAS.length) {
+      caret.remove();
+      actions.classList.add('show');
+      sigBlock.classList.add('show');
+      return;
+    }
+    const line = VERDICT_PARAS[paraIdx];
+    if (charIdx < line.length) {
+      caret.insertAdjacentText('beforebegin', line[charIdx]);
+      charIdx++;
+      verdictTypingTimers.push(setTimeout(step, 20 + Math.random() * 28));
+    } else {
+      paraIdx++;
+      charIdx = 0;
+      if (paraIdx < VERDICT_PARAS.length) {
+        para = document.createElement('p');
+        if (paraIdx === 0) para.className = 'accent';
+        bodyEl.appendChild(para);
+        caret.remove();
+        para.appendChild(caret);
+        verdictTypingTimers.push(setTimeout(step, 380));
+      } else {
+        verdictTypingTimers.push(setTimeout(step, 0));
+      }
+    }
+  }
+  step();
+}
+
+/* ================== ЭКРАН 8 — ФИНАЛ НА ПЛЁНКЕ ================== */
+
+const FILM_NUMS = [47, 19, 23, 9, 24, 45, 98];
+const FILM = { lead: 340, scrollA: 3400, hold: 1400, scrollB: 1050, fade: 700, gap: 6 };
+
+let filmTimers = [];
+let capTimers = [];
+let filmRaf = 0;
+
+const CAPTION_BLOCKS = [
+  { t: 'lead',  s: 'Спустя два года после смерти Сталина министр культуры в собственной служебной записке зафиксирует:' },
+  { t: 'quote', s: '«произошло недопустимое жанровое оскудение... в течение многих лет на экран не выпускалось ни одной комедии, ни одного музыкального фильма на современные темы».' },
+  { t: 'lead',  s: 'Малокартинье — это не творческий кризис и не «ветер перемен». Это осознанная государственная стратегия. Переход от массового конвейера к штучному производству, где каждый сценарий утверждался на самом верху, а каждый метр пленки проходил через цензуру.' },
+  { t: 'lead',  s: 'Когда график выпуска падает по вертикали — перед вами не кризис индустрии. Перед вами сухой остаток директив, постановлений и протоколов.' },
+  { t: 'final', s: 'Историю кино делают не только режиссеры в павильонах. Ее делают чиновники за столом. И именно их подписи стоят в нашем деле.' }
+];
+
+function buildFilm() {
+  const win = $('filmWindow');
+  const inner = $('filmInner');
+  const W = win.clientWidth;
+  const H = win.clientHeight;
+  const fh = Math.round(Math.min(W * 0.70, H * 0.76));
+
+  inner.style.setProperty('--fh', fh + 'px');
+  inner.style.setProperty('--pitch', (fh / 4) + 'px');
+
+  inner.innerHTML = '<div class="rail l"></div><div class="rail r"></div>';
+
+  FILM_NUMS.forEach(n => {
+    const f = document.createElement('div');
+    f.className = 'frame';
+    f.innerHTML = '<span class="num">' + n + '</span>' +
+      (n === 9
+        ? '<svg class="circle9" viewBox="0 0 400 300" preserveAspectRatio="none">' +
+          '<ellipse cx="200" cy="150" rx="150" ry="112"/></svg>'
+        : '');
+    inner.appendChild(f);
+  });
+
+  return { fh, winH: H };
+}
+
+function animFilm(from, to, dur, ease, done) {
+  const inner = $('filmInner');
+  cancelAnimationFrame(filmRaf);
+  const t0 = performance.now();
+  function frame(t) {
+    const p = Math.min(1, (t - t0) / dur);
+    const y = from + (to - from) * ease(p);
+    inner.style.transform = 'translateY(' + y.toFixed(1) + 'px)';
+    if (p < 1) filmRaf = requestAnimationFrame(frame);
+    else if (done) done();
+  }
+  filmRaf = requestAnimationFrame(frame);
+}
+
+function stopFilm() {
+  filmTimers.forEach(clearTimeout); filmTimers = [];
+  capTimers.forEach(clearTimeout); capTimers = [];
+  cancelAnimationFrame(filmRaf);
+}
+
+function runFilm() {
+  stopFilm();
+  const win = $('filmWindow');
+  const inner = $('filmInner');
+  const stage = $('filmStage');
+  const cap = $('filmCaption');
+
+  stage.classList.remove('gone');
+  cap.classList.remove('on');
+  $('fcText').innerHTML = '';
+  $('filmEnd').classList.remove('show');
+  $('flare').classList.remove('go');
+
+  const { fh, winH } = buildFilm();
+  const step = fh + FILM.gap;
+  const centerY = (winH - fh) / 2;
+  const yOf = i => centerY - i * step;
+  const KEY = FILM_NUMS.indexOf(9);
+
+  const yStart = yOf(0) + step * 0.9;
+  inner.style.transform = 'translateY(' + yStart.toFixed(1) + 'px)';
+
+  filmTimers.push(setTimeout(() => {
+    if (currentScreen !== 8) return;
+
+    animFilm(yStart, yOf(KEY), FILM.scrollA, p => 1 - Math.pow(1 - p, 2.2), () => {
+      win.classList.add('jolt');
+      filmTimers.push(setTimeout(() => win.classList.remove('jolt'), 430));
+
+      const keyFrame = inner.querySelectorAll('.frame')[KEY];
+      if (keyFrame) keyFrame.classList.add('circled');
+
+      filmTimers.push(setTimeout(() => {
+        animFilm(yOf(KEY), yOf(KEY) - winH * 1.25, FILM.scrollB, p => p * p, () => {
+          stage.classList.add('gone');
+          filmTimers.push(setTimeout(() => {
+            if (currentScreen !== 8) return;
+            cap.classList.add('on');
+            typeCaption(false);
+          }, FILM.fade * 0.5));
+        });
+      }, FILM.hold));
+    });
+  }, FILM.lead));
+}
+
+function typeCaption(skip) {
+  capTimers.forEach(clearTimeout); capTimers = [];
+  const box = $('fcText');
+  box.innerHTML = '';
+
+  if (skip) {
+    box.innerHTML = CAPTION_BLOCKS
+      .map(b => '<p class="' + b.t + '">' + escapeHtml(b.s) + '</p>').join('');
+    $('filmEnd').classList.add('show');
+    return;
+  }
+
+  let bi = 0, ci = 0, caret = null;
+
+  function finish() {
+    capTimers.push(setTimeout(() => {
+      if (currentScreen !== 8) return;
+      $('flare').classList.add('go');
+      capTimers.push(setTimeout(() => {
+        if (currentScreen !== 8) return;
+        $('filmEnd').classList.add('show');
+      }, 780));
+    }, 950));
+  }
+
+  function step() {
+    if (currentScreen !== 8) return;
+    const b = CAPTION_BLOCKS[bi];
+    if (ci < b.s.length) {
+      caret.insertAdjacentText('beforebegin', b.s[ci]);
+      ci++;
+      const base = (b.t === 'quote') ? 15 : 12;
+      capTimers.push(setTimeout(step, base + Math.random() * 16));
+    } else {
+      caret.remove();
+      bi++;
+      if (bi >= CAPTION_BLOCKS.length) { finish(); return; }
+      capTimers.push(setTimeout(() => {
+        if (currentScreen !== 8) return;
+        const p = document.createElement('p');
+        p.className = CAPTION_BLOCKS[bi].t;
+        box.appendChild(p);
+        caret = document.createElement('span');
+        caret.className = 'caret2';
+        p.appendChild(caret);
+        ci = 0;
+        step();
+      }, 430));
+    }
+  }
+
+  const first = document.createElement('p');
+  first.className = CAPTION_BLOCKS[0].t;
+  box.appendChild(first);
+  caret = document.createElement('span');
+  caret.className = 'caret2';
+  first.appendChild(caret);
+  step();
+}
+
+function skipFilm() {
+  stopFilm();
+  $('filmStage').classList.add('gone');
+  $('filmCaption').classList.add('on');
+  typeCaption(true);
+}
+
+function initScreen8() {
+  if (!$('backToVerdictBtn').dataset.bound) {
+    $('backToVerdictBtn').dataset.bound = '1';
+    $('backToVerdictBtn').addEventListener('click', () => {
+      if (transitionLock) return;
+      fadeTo(7);
+    });
+  }
+  runFilm();
+}
+
+document.querySelectorAll('.skip-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const t = btn.dataset.skip;
+    if (t === 'screen1') skipScreen1();
+    if (t === 'screen3') runTypewriter(true);
+    if (t === 'screen5') skipScreen5();
+    if (t === 'screen7') runVerdictTyping(true);
+    if (t === 'screen8') skipFilm();
+  });
+});
+
+function onScreenEnter(n) {
+  if (n !== 6) { t6Timers.forEach(clearTimeout); t6Timers.length = 0; }
+  if (n !== 8) stopFilm();
+  if (n === 1) runScreen1Timings();
+  if (n === 2) initScreen2();
+  if (n === 3) initScreen3();
+  if (n === 4) initScreen4();
+  if (n === 5) initScreen5();
+  if (n === 6) initScreen6();
+  if (n === 7) initScreen7();
+  if (n === 8) initScreen8();
+  updateNavActive(n);
+  $('threadEditorBtn').style.display = (n === 6) ? 'block' : 'none';
+  if (n !== 6) closeThreadEditor();
+}
+
+window.addEventListener('resize', () => {
+  if (currentScreen !== 6) return;
+  computeZoom6();
+  buildThreads6();
+});
+
+window.addEventListener('DOMContentLoaded', () => {
+  initScreen1();
+  initScreen2();
+  initScreen3();
+  initScreen4();
+  initScreen5();
+  initScreen6();
+  initScreen7();
+  updateNavActive(1);
+  $('threadEditorBtn').style.display = 'none';
+  // источники
+  const modal = $('sourcesModal');
+  if ($('sourcesBtn')) $('sourcesBtn').addEventListener('click', () => modal.classList.add('show'));
+  if ($('sourcesClose')) $('sourcesClose').addEventListener('click', () => modal.classList.remove('show'));
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) modal.classList.remove('show');
+  });
+});
+
+/* ============================================================
+   РЕДАКТОР НИТЕЙ (только экран 6)
+   ============================================================ */
+const editorOverlay = $('threadEditorOverlay');
+const editorSvg = $('threadEditorSvg');
+const editorBar = $('threadEditorBar');
+
+let editorActive = false;
+let editorPendingStart = null;
+
+function openThreadEditor() {
+  if (currentScreen !== 6) return;
+  editorActive = true;
+  editorOverlay.classList.add('show');
+  editorBar.classList.add('show');
+  $('threadEditorBtn').textContent = '[ РЕДАКТОР НИТЕЙ: ВКЛ ]';
+  $('screen6').classList.add('zoom-in');
+  computeZoom6();
+  editorSvg.style.transform = T6_TRANSFORM();
+  redrawEditorLines();
+  updateThreadCfgOut();
+}
+function closeThreadEditor() {
+  editorActive = false;
+  editorOverlay.classList.remove('show');
+  editorBar.classList.remove('show');
+  $('threadEditorBtn').textContent = '[ РЕДАКТОР НИТЕЙ ]';
+  editorSvg.style.transform = '';
+  editorPendingStart = null;
+  editorSvg.innerHTML = '';
+  updateThreadCfgOut();
+}
+$('threadEditorBtn').addEventListener('click', () => {
+  if (editorActive) closeThreadEditor();
+  else openThreadEditor();
+});
+
+const BOARD_CX = 51.11, BOARD_CY = 33.08;
+
+function editorScreenToPct(e) {
+  const rect = editorOverlay.getBoundingClientRect();
+  const px = ((e.clientX - rect.left) / rect.width) * 100;
+  const py = ((e.clientY - rect.top) / rect.height) * 100;
+  if (currentScreen !== 6 || !Z6.ready) return { x: px, y: py };
+  return {
+    x: BOARD_CX + (px - Z6.tx - BOARD_CX) / Z6.z,
+    y: BOARD_CY + (py - Z6.ty - BOARD_CY) / Z6.z
+  };
+}
+function T6_TRANSFORM() {
+  return Z6.ready
+    ? 'translate(' + Z6.tx + '%,' + Z6.ty + '%) scale(' + Z6.z + ')'
+    : '';
+}
+
+editorOverlay.addEventListener('click', (e) => {
+  if (!editorActive) return;
+  const p = editorScreenToPct(e);
+  const x = p.x, y = p.y;
+  if (!editorPendingStart) {
+    editorPendingStart = { x, y };
+    const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    c.setAttribute('class', 'start');
+    c.setAttribute('cx', x);
+    c.setAttribute('cy', y);
+    c.setAttribute('r', 0.8);
+    editorSvg.appendChild(c);
+  } else {
+    const { x: sx, y: sy } = editorPendingStart;
+    CFG.threads.push({ sx, sy, ex: x, ey: y });
+    editorPendingStart = null;
+    redrawEditorLines();
+    updateThreadCfgOut();
+  }
+});
+
+editorOverlay.addEventListener('contextmenu', (e) => {
+  if (!editorActive) return;
+  e.preventDefault();
+  const target = e.target;
+  if (target.tagName && target.tagName.toLowerCase() === 'line') {
+    const idx = +target.dataset.idx;
+    if (!isNaN(idx)) {
+      CFG.threads.splice(idx, 1);
+      redrawEditorLines();
+      updateThreadCfgOut();
+    }
+  }
+});
+
+function redrawEditorLines() {
+  editorSvg.innerHTML = '';
+  CFG.threads.forEach((t, i) => {
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    line.setAttribute('x1', t.sx);
+    line.setAttribute('y1', t.sy);
+    line.setAttribute('x2', t.ex);
+    line.setAttribute('y2', t.ey);
+    line.dataset.idx = i;
+    editorSvg.appendChild(line);
+
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    s.setAttribute('class', 'start');
+    s.setAttribute('cx', t.sx);
+    s.setAttribute('cy', t.sy);
+    s.setAttribute('r', 0.7);
+    editorSvg.appendChild(s);
+
+    const e2 = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    e2.setAttribute('class', 'end');
+    e2.setAttribute('cx', t.ex);
+    e2.setAttribute('cy', t.ey);
+    e2.setAttribute('r', 0.7);
+    editorSvg.appendChild(e2);
+  });
+}
+
+function updateThreadCfgOut() {
+  const out = $('threadCfgOut');
+  if (!out) return;
+  if (!CFG.threads.length) {
+    out.textContent = '—';
+    return;
+  }
+  out.textContent = CFG.threads.map(t =>
+    `${t.sx.toFixed(1)}/${t.sy.toFixed(1)} → ${t.ex.toFixed(1)}/${t.ey.toFixed(1)}`
+  ).join(' · ');
+}
+
+$('threadCopy').addEventListener('click', () => {
+  const out = 'threads: ' + JSON.stringify(CFG.threads, null, 2);
+  navigator.clipboard.writeText(out).then(() => {
+    $('threadCfgOut').textContent = '✓ скопировано: ' + CFG.threads.length + ' нит.';
+  }).catch(() => {
+    const ta = document.createElement('textarea');
+    ta.value = out;
+    document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); ta.remove();
+    $('threadCfgOut').textContent = '✓ скопировано (fallback)';
+  });
+});
+$('threadClear').addEventListener('click', () => {
+  CFG.threads = [];
+  editorPendingStart = null;
+  redrawEditorLines();
+  updateThreadCfgOut();
+});
+$('threadClose').addEventListener('click', closeThreadEditor);
+
+/* ============================================================
+   ПЕРЕКЛЮЧАТЕЛЬ СЛАЙДОВ
+   ============================================================ */
+const navToggle = $('navToggle');
+const navPanel = $('navPanel');
+const navNums = document.querySelectorAll('#navPanel .nav-num');
+const navPrev = $('navPrev');
+const navNext = $('navNext');
+const TOTAL_SCREENS = 8;
+
+navToggle.addEventListener('click', () => {
+  navPanel.classList.toggle('show');
+});
+
+function goToScreen(n) {
+  n = Math.max(1, Math.min(TOTAL_SCREENS, n));
+  if (n === currentScreen) return;
+  typingTimers.forEach(clearTimeout);
+  handTimers.forEach(clearTimeout);
+  verdictTypingTimers.forEach(clearTimeout);
+  transitionLock = false;
+  document.body.classList.remove('locked');
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  $('screen' + n).classList.add('active');
+  currentScreen = n;
+  onScreenEnter(n);
+  updateNavActive(n);
+}
+function updateNavActive(n) {
+  navNums.forEach(b => {
+    b.classList.toggle('active', +b.dataset.nav === n);
+  });
+}
+navNums.forEach(b => {
+  b.addEventListener('click', () => goToScreen(+b.dataset.nav));
+});
+navPrev.addEventListener('click', () => goToScreen(currentScreen - 1));
+navNext.addEventListener('click', () => goToScreen(currentScreen + 1));
+
+document.addEventListener('keydown', (e) => {
+  if (e.target.matches('input, textarea')) return;
+  if (e.key === 'e' || e.key === 'E' || e.key === 'у' || e.key === 'У') {
+    navPanel.classList.toggle('show');
+  }
+  if (e.key === 'ArrowLeft')  goToScreen(currentScreen - 1);
+  if (e.key === 'ArrowRight') goToScreen(currentScreen + 1);
+});
+
+document.addEventListener('click', (e) => {
+  if (navPanel.classList.contains('show')
+      && !navPanel.contains(e.target)
+      && e.target !== navToggle) {
+    navPanel.classList.remove('show');
+  }
+}, true);
+</script>
+</body>
+</html>
